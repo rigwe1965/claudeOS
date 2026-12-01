@@ -517,7 +517,7 @@ def _render_branding(api_get, api_post, ns_data=None):
         return
 
     current_meta = ns_obj.get("metadata") or {}
-    current_color = ns_obj.get("color") or "#407E3C"
+    current_color = ns_obj.get("color") or "#8A6400"
 
     st.markdown("---")
     col_form, col_preview = st.columns([3, 2])
@@ -538,7 +538,7 @@ def _render_branding(api_get, api_post, ns_data=None):
         bg_color = ""
         if use_custom_bg:
             bg_color = st.color_picker("Background color",
-                                        value=current_meta.get("bg_color") or "#0A1F0A",
+                                        value=current_meta.get("bg_color") or "#0B1222",
                                         key="brand_bg")
             st.caption("Text colors auto-adjust for readability.")
 
@@ -581,7 +581,7 @@ def _render_branding(api_get, api_post, ns_data=None):
             f'<div style="background:{_surf};border:1px solid {_bord};'
             f'border-radius:10px;padding:16px 20px;">'
             f'<div style="font-size:1.2rem;font-weight:800;color:{_c};'
-            f'font-family:Inter,sans-serif;letter-spacing:1px;">'
+            f'font-family:Schibsted Grotesk,sans-serif;letter-spacing:1px;">'
             f'{_html.escape(str(_icon))} {_html.escape(str(_name))}</div>'
             f'<div style="font-size:0.6rem;color:{_muted};letter-spacing:1px;margin-top:2px;">'
             f'POWERED BY <span style="color:{_a};font-weight:700;">CLAUDEOS</span></div>'
@@ -608,7 +608,7 @@ _CLIENT_SCHEMA = [
     ("client.primary_goal",   "context",    "Primary Goal",          "Main reason for using ClaudeOS"),
     ("client.active_projects","context",    "Active Projects",       "Current projects (comma-separated)"),
     ("client.ai_use_cases",   "context",    "AI Use Cases",          "What agents are used for"),
-    ("client.brand_colors",   "preference", "Brand Colors",          "Primary hex color(s), e.g. #407E3C"),
+    ("client.brand_colors",   "preference", "Brand Colors",          "Primary hex color(s), e.g. #8A6400"),
     ("client.tone",           "preference", "Communication Tone",    "formal / casual / technical"),
     ("client.language",       "preference", "Language",              "Preferred language for responses"),
     ("client.timezone",       "preference", "Timezone",              "e.g. Africa/Lagos, Europe/London"),

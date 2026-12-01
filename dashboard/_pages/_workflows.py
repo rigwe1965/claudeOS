@@ -304,9 +304,9 @@ def _render_webhooks(api_get, api_post):
 
                 if webhook_enabled and webhook_url:
                     st.markdown(
-                        f'<div style="background:{tv["SURFACE"]};border:1px solid #407E3C;'
+                        f'<div style="background:{tv["SURFACE"]};border:1px solid #8A6400;'
                         f'border-radius:8px;padding:10px 14px;margin:8px 0;">'
-                        f'<div style="color:#5a9e56;font-weight:600;margin-bottom:4px;">Webhook Active</div>'
+                        f'<div style="color:#B8901F;font-weight:600;margin-bottom:4px;">Webhook Active</div>'
                         f'<code style="font-size:0.78rem;word-break:break-all;">{webhook_url}</code>'
                         f'</div>',
                         unsafe_allow_html=True,

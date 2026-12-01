@@ -49,7 +49,7 @@ def render(api_get, api_post, bulk_delete=None):
         _text         = "#FAF8F7" if _is_dark else (brand.get("text_color") or "").strip() or t["TEXT"]
         _text_muted   = (brand.get("accent_color") or "#C8A96E").strip() if _is_dark else (brand.get("text_muted_color") or "").strip() or t["TEXT_MUTED"]
     else:
-        _done_color   = "#5a9e56"
+        _done_color   = "#B8901F"
         _card_surface = t["SURFACE"]
         _card_border  = t["BORDER"]
         _surface2     = t.get("SURFACE2", t["SURFACE"])
@@ -122,9 +122,9 @@ def render(api_get, api_post, bulk_delete=None):
             f'stroke-dashoffset="{_circ * 0.25:.1f}" stroke-linecap="round"/>'
             f'<text x="70" y="66" text-anchor="middle" dominant-baseline="middle" '
             f'font-size="22" font-weight="800" fill="{_text}" '
-            f'font-family="Inter,sans-serif">{pulse:.0f}</text>'
+            f'font-family="Schibsted Grotesk,sans-serif">{pulse:.0f}</text>'
             f'<text x="70" y="84" text-anchor="middle" dominant-baseline="middle" '
-            f'font-size="10" fill="{_text_muted}" font-family="Inter,sans-serif">/ 100</text>'
+            f'font-size="10" fill="{_text_muted}" font-family="Schibsted Grotesk,sans-serif">/ 100</text>'
             f'</svg>'
             f'<div style="font-size:0.95rem;font-weight:700;color:{_text};'
             f'margin-top:4px;">{_pulse_label}</div>'

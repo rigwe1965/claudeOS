@@ -13,7 +13,8 @@ def test_themes_define_every_token_the_css_uses(theme):
 @pytest.mark.parametrize("theme", ["dark", "light"])
 def test_built_css_has_new_type_system_and_layout_fixes(theme):
     css = _build_css(theme)
-    assert "'Source Serif 4'" in css and "'Inter'" in css
+    assert "'Schibsted Grotesk'" in css and "@font-face" in css            # self-hosted, one family
+    assert "googleapis" not in css and "gstatic" not in css               # nothing requested from Google
     assert "Poppins" not in css
     assert "radial-gradient" in css and THEMES[theme]["GLOW"] in css      # static top glow, no animation
     assert "animation" not in css.split("radial-gradient")[1][:200]

@@ -275,7 +275,7 @@ def _render_email_settings():
 
     if smtp_host and smtp_user:
         st.markdown(
-            f'<span class="cos-pill" style="background:#407E3C;">● Configured ({smtp_user})</span>',
+            f'<span class="cos-pill" style="background:#8A6400;">● Configured ({smtp_user})</span>',
             unsafe_allow_html=True,
         )
         st.caption("Ticket assignment + resolution emails are active.")

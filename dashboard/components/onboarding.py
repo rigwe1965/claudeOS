@@ -167,7 +167,7 @@ def _render_slide() -> None:
     for i, lbl in enumerate(_step_labels):
         _active = i == slide_idx
         _done = i < slide_idx
-        _dot_color = _p if _active else ("#5a9e56" if _done else t["BORDER"])
+        _dot_color = _p if _active else ("#B8901F" if _done else t["BORDER"])
         _txt_color = _p if _active else (t["TEXT_MUTED"])
         _weight = "700" if _active else "400"
         _dot_row += (

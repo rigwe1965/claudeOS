@@ -185,11 +185,11 @@ def render(api_get, api_post, bulk_delete=None):
 
 def _render_entry_card(e: dict, show_delete: bool = False):
     cat_colors = {
-        "fact": "#407E3C", "decision": "#3b82f6", "context": "#f59e0b",
+        "fact": "#8A6400", "decision": "#3b82f6", "context": "#f59e0b",
         "preference": "#8b5cf6", "reminder": "#ef4444", "insight": "#14b8a6",
     }
     cat   = e.get("category", "fact")
-    color = cat_colors.get(cat, "#407E3C")
+    color = cat_colors.get(cat, "#8A6400")
     conf  = e.get("confidence", 1.0)
     tags  = e.get("tags", [])
     eid   = e.get("id", "")

@@ -94,7 +94,7 @@ def _render_kpi_grid(kpis: list, trends: dict | None = None) -> None:
         _card_text   = t["TEXT"]
         _card_muted  = t["TEXT_MUTED"]
         _accent      = PRIMARY
-        _card_border = f"{PRIMARY if _theme == 'light' else '#5a9e56'}8C"   # thin brand-green outline (~55%)
+        _card_border = t["BORDER"]   # neutral outline, as on facyke.com
 
     _card_fill = _card_bg if _theme == "light" else "transparent"
     cols_per_row = 3
@@ -114,15 +114,16 @@ def _render_kpi_grid(kpis: list, trends: dict | None = None) -> None:
             with cols[col_idx]:
                 _cv1.html(f"""<!DOCTYPE html><html><head>
 <style>
-*{{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}}
+@font-face{{font-family:'Schibsted Grotesk';src:url('/app/static/fonts/SchibstedGrotesk-latin-wght.woff2') format('woff2');font-weight:400 900;font-display:swap;}}
+*{{margin:0;padding:0;box-sizing:border-box;font-family:'Schibsted Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}}
 body{{background:transparent;padding:0 0 8px 0;}}
 .card{{position:relative;background:{_card_fill};border:1px solid {_card_border};border-radius:10px;
        padding:14px 16px;cursor:{cursor};
        transition:border-color 0.15s,box-shadow 0.15s;user-select:none;}}
 .card:hover{{border-color:{_accent};box-shadow:0 0 0 2px {_accent}44;}}
 .card:active{{background:{_accent}28;}}
-.label{{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:0.68rem;color:{_card_muted};font-weight:500;margin-bottom:4px;
-        letter-spacing:0.04em;text-transform:uppercase;
+.label{{font-family:ui-monospace,'Cascadia Code',Consolas,monospace;font-size:0.68rem;color:{_card_muted};font-weight:500;margin-bottom:4px;
+        
         white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}}
 .value{{font-size:1.75rem;font-weight:700;color:{_card_text};line-height:1.1;}}
 .delta{{font-size:0.72rem;color:#f87171;margin-top:2px;}}
@@ -359,7 +360,7 @@ def _render_live_feed(runs_data, is_scoped: bool, username: str, api_post=None) 
                 eval_score = run.get("eval_score")
                 score_pill = ""
                 if eval_score is not None:
-                    sc_color = "#5a9e56" if eval_score >= 4 else ("#f59e0b" if eval_score >= 2.5 else "#ef4444")
+                    sc_color = "#B8901F" if eval_score >= 4 else ("#f59e0b" if eval_score >= 2.5 else "#ef4444")
                     score_pill = f'<span style="background:{sc_color}22;color:{sc_color};border:1px solid {sc_color}44;padding:1px 6px;border-radius:8px;font-size:0.7rem;">{eval_score:.1f}</span>'
                 try:
                     _parsed = datetime.fromisoformat(_raw.replace("Z", "+00:00"))
@@ -370,7 +371,7 @@ def _render_live_feed(runs_data, is_scoped: bool, username: str, api_post=None) 
                 except Exception:
                     _created = _raw[:16]
                 _ns_part = "" if is_scoped else f'<span style="color:{_muted};font-size:0.75rem;"> · {_ns}</span>'
-                _color = {"done": "#5a9e56", "failed": "#ef4444", "running": "#f59e0b", "pending": "#6b7280"}.get(_status, "#6b7280")
+                _color = {"done": "#B8901F", "failed": "#ef4444", "running": "#f59e0b", "pending": "#6b7280"}.get(_status, "#6b7280")
                 _pill = f"background:{_surf2};color:{_txt};padding:1px 6px;border-radius:4px;font-size:0.78rem;font-family:monospace;"
                 if _status == "failed" and _run_id:
                     _col_main, _col_btn = st.columns([10, 1])
