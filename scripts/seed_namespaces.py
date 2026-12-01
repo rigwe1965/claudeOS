@@ -1,4 +1,7 @@
-"""Seed default namespaces into the database."""
+"""Seed the two neutral default namespaces (global, personal) into the database.
+
+Client namespaces are created per client from the Admin page (or with the SKILL.md build playbook), never seeded here.
+"""
 import sys
 from pathlib import Path
 
@@ -15,30 +18,6 @@ NAMESPACES = [
         description="System-wide default namespace",
         type="system",
         color="#407E3C",
-        icon="",
-    ),
-    NamespaceCreate(
-        slug="reci-transport",
-        display_name="RECI Transport Ltd",
-        description="Transport & logistics operations — Nigeria",
-        type="client",
-        color="#1a56db",
-        icon="",
-    ),
-    NamespaceCreate(
-        slug="ivycandy-hair",
-        display_name="Ivycandy Hair",
-        description="Hair brand — products, content, client comms",
-        type="client",
-        color="#7e3af2",
-        icon="",
-    ),
-    NamespaceCreate(
-        slug="faiyke-ai",
-        display_name="Facyke",
-        description="AI product & SaaS development",
-        type="client",
-        color="#ff5a1f",
         icon="",
     ),
     NamespaceCreate(
