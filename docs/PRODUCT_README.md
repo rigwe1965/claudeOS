@@ -54,7 +54,7 @@ FacykeOS/
 ├── tests/                    ← 234 pytest tests
 ├── docs/
 │   ├── SETUP_GUIDE_NONTECHNICAL.md       ← For non-technical buyers
-│   ├── AGENCY_LICENSE.md                 ← Agency/reseller terms
+│   ├── AGENCY_LICENSE.md                 ← Agency Partner service terms (code itself is MIT)
 │   └── landing/                          ← Marketing landing pages
 ├── .env.example              ← Environment template
 ├── requirements.txt
@@ -262,11 +262,9 @@ pytest tests/ -v
 
 ## License
 
-**Self-Install (Developer):** Personal use only. Deploy on one server for your own business. No resale.
+**The code is MIT-licensed** (see `LICENSE`). You may use, modify, white-label, deploy for clients and redistribute it.
 
-**Agency License:** Full white-label rights. Deploy for unlimited clients under your brand. Resale permitted under the terms in `docs/AGENCY_LICENSE.md`.
-
-See `docs/AGENCY_LICENSE.md` for full commercial terms.
+**Paid plans sell services, not code rights:** setup help, support, the maintained build playbook, upgrade notes and agent packs. See `docs/AGENCY_LICENSE.md` (Agency Partner Terms) and `docs/landing/pricing.html`.
 
 ---
 
