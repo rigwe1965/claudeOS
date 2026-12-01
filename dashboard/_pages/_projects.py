@@ -67,7 +67,7 @@ def _render_namespaces(api_get, api_post, namespaces: list):
                     proj_results[proj_futs[f]] = f.result()
 
         for ns in namespaces:
-            color = ns.get("color", "#407E3C")
+            color = ns.get("color", "#8A6400")
             enabled = ns.get("enabled", True)
             badge = "●" if enabled else "○"
 
@@ -489,7 +489,7 @@ def _new_namespace_form(api_post):
     display_name = st.text_input("Display Name", key="new_ns_name")
     description = st.text_input("Description", key="new_ns_desc")
     ns_type = st.selectbox("Type", ["client", "personal", "system"], key="new_ns_type")
-    color = st.color_picker("Color", value="#407E3C", key="new_ns_color")
+    color = st.color_picker("Color", value="#8A6400", key="new_ns_color")
     icon = st.text_input("Icon (text, optional)", value="", key="new_ns_icon")
     if st.button("Create Namespace", width='stretch', key="create_ns_btn"):
         if slug and display_name:

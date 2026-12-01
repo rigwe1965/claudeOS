@@ -348,9 +348,9 @@ for _p in _page_list:
 
 # ── HTML grouped nav ──────────────────────────────────────────────────────────
 _NAV_GROUPS = [
-    ("CORE",       ["Overview", "Agents", "Memory"]),
-    ("OPERATIONS", ["Workflows", "Projects", "Outputs", "Tickets", "Usage"]),
-    ("SYSTEM",     ["Observability", "Skills", "Settings", "Admin"]),
+    ("Core",       ["Overview", "Agents", "Memory"]),
+    ("Operations", ["Workflows", "Projects", "Outputs", "Tickets", "Usage"]),
+    ("System",     ["Observability", "Skills", "Settings", "Admin"]),
 ]
 _visible_groups = [
     (g, [p for p in ps if p in _page_list])
@@ -406,8 +406,9 @@ _nav_h = 4 + sum(30 + len(ps) * 38 for _, ps in _visible_groups) + (len(_visible
 
 _nav_html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 *{{box-sizing:border-box;margin:0;padding:0;}}
-body{{background:{_nav_bg};font-family:'Inter','Inter',system-ui,sans-serif;overflow:hidden;padding:4px 0;}}
-.grp{{padding:10px 16px 4px;font-size:10px;font-weight:600;letter-spacing:2px;color:{_grp_clr};text-transform:uppercase;}}
+@font-face{{font-family:'Schibsted Grotesk';src:url('/app/static/fonts/SchibstedGrotesk-latin-wght.woff2') format('woff2');font-weight:400 900;font-display:swap;}}
+body{{background:{_nav_bg};font-family:'Schibsted Grotesk',system-ui,sans-serif;overflow:hidden;padding:4px 0;}}
+.grp{{padding:10px 16px 4px;font-size:12px;font-weight:600;color:{_grp_clr};}}
 .divider{{margin:8px 16px;height:1px;background:linear-gradient(to right,transparent,{_div_clr} 20%,{_div_clr} 80%,transparent);}}
 .item{{display:flex;align-items:center;gap:10px;padding:0 20px 0 17px;height:38px;cursor:pointer;font-size:13px;
        color:{_item_clr};border-left:3px solid transparent;transition:background .12s,color .12s;user-select:none;}}
@@ -416,7 +417,7 @@ body{{background:{_nav_bg};font-family:'Inter','Inter',system-ui,sans-serif;over
 .item.active .ico{{color:{_np["accent"]};}}
 .lbl{{flex:1;}}
 .item:hover{{background:{_item_hover};color:{_active_text};}}
-.item.active{{border-left-color:#5a9e56;background:{_active_bg};color:{_active_text};font-weight:500;}}
+.item.active{{border-left-color:#B8901F;background:{_active_bg};color:{_active_text};font-weight:500;}}
 .badge{{margin-left:7px;background:{_np["badge_bg"]};color:#fff;font-size:10px;border-radius:10px;
         padding:1px 6px;font-weight:600;line-height:16px;}}
 </style></head><body>
@@ -488,7 +489,7 @@ with st.sidebar.expander("Background color", expanded=False):
     if _use_bg:
         _picked = st.color_picker(
             "Color",
-            value=st.session_state.get("custom_bg", "#0A1F0A"),
+            value=st.session_state.get("custom_bg", "#0B1222"),
             key="sidebar_bg_color",
         )
         st.session_state["custom_bg"] = _picked

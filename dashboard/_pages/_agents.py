@@ -25,7 +25,7 @@ from dashboard.components.brand import PRIMARY, PRIMARY_LIGHT, SURFACE, badge, g
 from dashboard.components.proxy import proxy_button, COS_CLICK_PROXY_JS
 
 CATEGORY_COLORS = {
-    "ops":         "#407E3C",
+    "ops":         "#8A6400",
     "research":    "#3b82f6",
     "content":     "#8b5cf6",
     "analysis":    "#f59e0b",
@@ -36,7 +36,7 @@ CATEGORY_COLORS = {
 }
 
 _SCORE_COLOR = {
-    (4.0, 5.1): "#5a9e56",
+    (4.0, 5.1): "#B8901F",
     (2.5, 4.0): "#f59e0b",
     (0.0, 2.5): "#ef4444",
 }
@@ -130,15 +130,15 @@ def _render_chat_tab(agents: list, api_get, api_post):
     _text_col  = "#d4edda" if _is_dark else "#1a1a1a"
     _ph_col    = "rgba(255,255,255,0.30)" if _is_dark else "rgba(0,0,0,0.35)"
     _ctrl_lbl  = "rgba(255,255,255,0.40)" if _is_dark else "rgba(0,0,0,0.40)"
-    _sep_col   = "rgba(90,158,86,0.15)"   if _is_dark else "rgba(64,126,60,0.12)"
-    _file_bg   = "rgba(64,126,60,0.08)"   if _is_dark else "rgba(64,126,60,0.05)"
+    _sep_col   = "rgba(184,144,31,0.15)"   if _is_dark else "rgba(138,100,0,0.12)"
+    _file_bg   = "rgba(138,100,0,0.08)"   if _is_dark else "rgba(138,100,0,0.05)"
     st.markdown(f"""<style>
 /* ── Compose card ── */
 [data-testid="stForm"] {{
     background: {_card_bg} !important;
-    border: 1px solid rgba(90,158,86,0.22) !important;
+    border: 1px solid rgba(184,144,31,0.22) !important;
     border-radius: 18px !important;
-    box-shadow: 0 4px 32px rgba(0,0,0,0.38), 0 0 0 1px rgba(64,126,60,0.08) !important;
+    box-shadow: 0 4px 32px rgba(0,0,0,0.38), 0 0 0 1px rgba(138,100,0,0.08) !important;
     padding: 20px 22px 14px !important;
     margin-bottom: 10px !important;
 }}
@@ -169,7 +169,7 @@ def _render_chat_tab(agents: list, api_get, api_post):
     color: {_text_col} !important;
     font-size: 15px !important;
     line-height: 1.7 !important;
-    caret-color: #5a9e56 !important;
+    caret-color: #B8901F !important;
     resize: none !important;
     padding: 4px 0 12px !important;
     box-shadow: none !important;
@@ -182,40 +182,40 @@ def _render_chat_tab(agents: list, api_get, api_post):
 [data-testid="stForm"] [data-testid="stTextArea"] textarea:focus {{
     outline: none !important;
     box-shadow: none !important;
-    border-bottom-color: rgba(90,158,86,0.55) !important;
+    border-bottom-color: rgba(184,144,31,0.55) !important;
 }}
 /* File uploader compact */
 [data-testid="stForm"] [data-testid="stFileUploaderDropzone"] {{
     background: {_file_bg} !important;
-    border: 1px dashed rgba(90,158,86,0.28) !important;
+    border: 1px dashed rgba(184,144,31,0.28) !important;
     border-radius: 8px !important;
     min-height: 38px !important;
     padding: 4px 10px !important;
 }}
 [data-testid="stForm"] [data-testid="stFileUploaderDropzone"]:hover {{
-    border-color: rgba(90,158,86,0.55) !important;
+    border-color: rgba(184,144,31,0.55) !important;
 }}
 /* Send button */
 [data-testid="stForm"] [data-testid="stFormSubmitButton"] button,
 [data-testid="stFormSubmitButton"] button[kind="primaryFormSubmit"] {{
-    background: #407E3C !important;
-    background-color: #407E3C !important;
+    background: #8A6400 !important;
+    background-color: #8A6400 !important;
     color: #ffffff !important;
     border: none !important;
     border-radius: 10px !important;
     font-weight: 600 !important;
     font-size: 13.5px !important;
     letter-spacing: 0.3px !important;
-    box-shadow: 0 2px 10px rgba(64,126,60,0.45) !important;
+    box-shadow: 0 2px 10px rgba(138,100,0,0.45) !important;
     transition: background .15s, transform .12s, box-shadow .15s !important;
     height: 38px !important;
     padding: 0 18px !important;
 }}
 [data-testid="stForm"] [data-testid="stFormSubmitButton"] button:hover {{
-    background: #5a9e56 !important;
-    background-color: #5a9e56 !important;
+    background: #B8901F !important;
+    background-color: #B8901F !important;
     transform: translateY(-1px) !important;
-    box-shadow: 0 4px 18px rgba(64,126,60,0.60) !important;
+    box-shadow: 0 4px 18px rgba(138,100,0,0.60) !important;
 }}
 /* Save checkbox inside form */
 [data-testid="stForm"] [data-testid="stCheckbox"] label span {{
@@ -226,7 +226,6 @@ def _render_chat_tab(agents: list, api_get, api_post):
 [data-testid="stSelectbox"] label {{
     font-size: 11px !important;
     color: {_ctrl_lbl} !important;
-    text-transform: uppercase !important;
     letter-spacing: 0.8px !important;
     font-weight: 500 !important;
 }}
@@ -576,13 +575,13 @@ def _mic_button_html(jwt: str, transcribe_url: str) -> str:
   body {{ background:transparent; display:flex; align-items:center; justify-content:center; height:62px; padding-top:10px; }}
   #mic-btn {{
     width:40px; height:40px; border-radius:50%;
-    background:#407E3C; border:none; cursor:pointer;
+    background:#8A6400; border:none; cursor:pointer;
     display:flex; align-items:center; justify-content:center;
-    box-shadow:0 2px 12px rgba(64,126,60,0.45);
+    box-shadow:0 2px 12px rgba(138,100,0,0.45);
     transition:background .15s, box-shadow .15s, transform .12s;
     outline:none;
   }}
-  #mic-btn:hover {{ background:#5a9e56; transform:scale(1.07); box-shadow:0 4px 18px rgba(64,126,60,0.6); }}
+  #mic-btn:hover {{ background:#B8901F; transform:scale(1.07); box-shadow:0 4px 18px rgba(138,100,0,0.6); }}
   #mic-btn.recording {{ background:#c0392b; animation:pulse 1.1s infinite; }}
   #mic-btn.loading  {{ background:#888; cursor:wait; }}
   @keyframes pulse {{
@@ -876,7 +875,7 @@ body{{background:transparent;padding:0 0 8px 0;}}
 .chips{{margin-top:auto;display:flex;gap:6px;flex-wrap:nowrap;overflow:hidden;}}
 .chip{{flex:none;font-size:0.66rem;color:{card_muted};border:1px solid {card_border};border-radius:10px;padding:1px 7px;}}
 .chip.lock{{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}}
-.chip.cat{{background:{color}33;color:{color};border-color:{color}55;font-weight:600;text-transform:uppercase;}}
+.chip.cat{{background:{color}33;color:{color};border-color:{color}55;font-weight:600;}}
 </style></head><body><script>{COS_CLICK_PROXY_JS}</script>
 <div class="card" onclick="cosClickProxy(window.parent.document,'card:{btn_key}')">
   <div class="avatar">{initial}<i></i></div>
@@ -916,7 +915,7 @@ def _render_catalog_tab(agents: list, api_get, api_post):
         _card_text         = tv["TEXT"]
         _card_muted        = tv["TEXT_MUTED"]
         _card_border       = tv["BORDER"]
-        _enabled_dot_color = "#5a9e56"
+        _enabled_dot_color = "#B8901F"
 
     col1, col2 = st.columns([2, 1])
     with col1:
@@ -947,7 +946,7 @@ def _render_catalog_tab(agents: list, api_get, api_post):
             a = filtered[i + j]
             color = CATEGORY_COLORS.get(a["category"], _brand_color or PRIMARY)
             # Replace ClaudeOS green category colors with brand primary when brand is set
-            if _brand_color and color in ("#407E3C", "#5a9e56"):
+            if _brand_color and color in ("#8A6400", "#B8901F"):
                 color = _brand_color
             with col:
                 _safe = a['name'].replace('-', '_').replace(' ', '_')

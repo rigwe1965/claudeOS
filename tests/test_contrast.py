@@ -67,7 +67,7 @@ def test_nav_hierarchy_items_brighter_than_group_labels(is_dark):
 
 def test_solid_status_pills_have_readable_white_text():
     """Settings pills: white text on these backgrounds (bg colours are set inline in _settings.py)."""
-    for bg in ("#407E3C", "#B42318", "#5F6673"):
+    for bg in ("#8A6400", "#B42318", "#5F6673"):
         assert ratio((255, 255, 255), _rgb(bg)) >= AA, bg
 
 

@@ -62,7 +62,7 @@ def build_palette_script(pages: list[str], theme: dict, current: str) -> str:
   box.setAttribute('aria-label', 'Command palette');
   box.style.cssText = 'width:min(520px,92vw);background:' + cfg.bg + ';color:' + cfg.text
     + ';border:1px solid ' + cfg.border + ';border-radius:14px;overflow:hidden;'
-    + 'box-shadow:0 20px 60px rgba(0,0,0,0.45);font-family:Inter,Inter,system-ui,sans-serif;';
+    + 'box-shadow:0 20px 60px rgba(0,0,0,0.45);font-family:Schibsted Grotesk,system-ui,sans-serif;';
   var input = doc.createElement('input');
   input.type = 'text';
   input.placeholder = 'Go to page\\u2026';
@@ -168,7 +168,8 @@ def render(pages: list[str], theme: dict, current: str) -> None:
 def build_search_trigger_html(theme: dict) -> str:
     """A search-box lookalike that opens the palette on click (pure function, unit-tested)."""
     return f"""<!DOCTYPE html><html><head><style>
-*{{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',system-ui,sans-serif;}}
+@font-face{{font-family:'Schibsted Grotesk';src:url('/app/static/fonts/SchibstedGrotesk-latin-wght.woff2') format('woff2');font-weight:400 900;font-display:swap;}}
+*{{margin:0;padding:0;box-sizing:border-box;font-family:'Schibsted Grotesk',system-ui,sans-serif;}}
 body{{background:transparent;display:flex;justify-content:center;padding:6px 4px;}}
 .box{{width:100%;max-width:520px;display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;
       background:{theme['SURFACE']};border:1px solid {theme['BORDER']};border-radius:10px;cursor:pointer;
@@ -176,7 +177,7 @@ body{{background:transparent;display:flex;justify-content:center;padding:6px 4px
 .box:hover{{border-color:{theme['BTN_BG']};box-shadow:0 0 0 3px {theme['BTN_BG']}22;}}
 .box svg{{flex:none;}}
 .box span{{flex:1;text-align:left;}}
-kbd{{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;padding:2px 7px;border-radius:5px;
+kbd{{font-family:ui-monospace,'Cascadia Code',Consolas,monospace;font-size:11px;padding:2px 7px;border-radius:5px;
      border:1px solid {theme['BORDER']};background:{theme['SURFACE2']};color:{theme['TEXT_MUTED']};}}
 </style></head><body>
 <div class="box" role="button" tabindex="0" aria-label="Search pages (Ctrl+K)"

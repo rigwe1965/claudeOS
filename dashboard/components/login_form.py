@@ -43,8 +43,8 @@ def render_login() -> None:
 .cos-brand-pill {{
     display: inline-block;
     background: transparent;
-    border: 1px solid {PRIMARY};
-    color: {PRIMARY};
+    border: 1px solid {t['LOGO2'] if is_dark else PRIMARY};
+    color: {t['LOGO2'] if is_dark else PRIMARY};
     border-radius: 999px;
     font-size: 0.72rem;
     font-weight: 600;

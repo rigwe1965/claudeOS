@@ -82,7 +82,7 @@ def _render_quality(runs: list, tv: dict) -> None:
         avg = sum(scores) / len(scores)
         mn = min(scores)
         mx = max(scores)
-        color = "#5a9e56" if avg >= 4 else ("#f59e0b" if avg >= 2.5 else "#ef4444")
+        color = "#B8901F" if avg >= 4 else ("#f59e0b" if avg >= 2.5 else "#ef4444")
         rows.append({
             "Agent": agent,
             "Avg Score": f"{avg:.2f}/5",
@@ -114,7 +114,7 @@ def _render_quality(runs: list, tv: dict) -> None:
     bar_colors = [
         "#991b1b", "#ef4444", "#ef4444", "#ef4444",
         "#f59e0b", "#f59e0b",
-        "#5a9e56", "#5a9e56", PRIMARY, PRIMARY,
+        "#B8901F", "#B8901F", PRIMARY, PRIMARY,
     ]
 
     try:
@@ -346,7 +346,7 @@ def _render_namespace_usage(runs: list, mem_data: dict | None, tv: dict) -> None
             tok_out = [ns_stats[r["Namespace"]]["tokens_out"] for r in rows]
             fig = go.Figure(data=[
                 go.Bar(name="Input Tokens",  x=ns_labels, y=tok_in,  marker_color=PRIMARY),
-                go.Bar(name="Output Tokens", x=ns_labels, y=tok_out, marker_color="#5a9e56"),
+                go.Bar(name="Output Tokens", x=ns_labels, y=tok_out, marker_color="#B8901F"),
             ])
             fig.update_layout(
                 barmode="stack",

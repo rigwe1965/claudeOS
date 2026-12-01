@@ -1,7 +1,7 @@
 """Brand CSS injection — dark (deep forest) / light (clean white) themes.
 
 Design tokens match CustomCommand reference project exactly.
-Dark:  near-black green bg (#0A1F0A) with green-tinted surfaces.
+Dark:  near-black green bg (#0B1222) with green-tinted surfaces.
 Light: clean white bg with gray borders, near-black text.
 """
 from html import escape as _esc
@@ -10,54 +10,54 @@ import streamlit.components.v1 as _components
 from dashboard.components.proxy import PROXY_CSS
 from vault.schemas import safe_brand_colors
 
-PRIMARY       = "#407E3C"
-ACCENT        = "#5a9e56"
-PRIMARY_LIGHT = "#5a9e56"   # alias kept for page imports
-PRIMARY_LT    = "#5a9e56"
-PRIMARY_DK    = "#2d5a29"
+PRIMARY       = "#8A6400"
+ACCENT        = "#B8901F"
+PRIMARY_LIGHT = "#B8901F"   # alias kept for page imports
+PRIMARY_LT    = "#B8901F"
+PRIMARY_DK    = "#6F5000"
 WHITE         = "#FFFFFF"
 DANGER        = "#ef4444"
 WARNING       = "#f59e0b"
-SURFACE       = "#163A17"   # dark-mode default; pages should use get_theme_vars()
+SURFACE       = "#121B2E"   # dark-mode default; pages should use get_theme_vars()
 
 THEMES = {
     "dark": {
-        "BG":          "#0A1F0A",
-        "SURFACE":     "#163A17",
-        "SURFACE2":    "#0F2D10",
-        "TEXT":        "#E8F5E8",
-        "TEXT_MUTED":  "#7DBF7E",
-        "BORDER":      "#2D5C2E",
-        "BTN_BG":      "#407E3C",
-        "BTN_TEXT":    "#ffffff",
-        "BTN_HOVER_BG":"#5a9e56",
-        "INPUT_BG":    "#163A17",
-        "INPUT_TEXT":  "#E8F5E8",
+        "BG":          "#0B1222",
+        "SURFACE":     "#121B2E",
+        "SURFACE2":    "#0E1628",
+        "TEXT":        "#E9EEF7",
+        "TEXT_MUTED":  "#9AA7BF",
+        "BORDER":      "#26324B",
+        "BTN_BG":      "#E0B84F",
+        "BTN_TEXT":    "#0B1222",
+        "BTN_HOVER_BG":"#EBCB72",
+        "INPUT_BG":    "#0E1628",
+        "INPUT_TEXT":  "#E9EEF7",
         "LOGO1":       "#ffffff",
-        "LOGO2":       "#7DBF7E",
-        "CARD_TOP":    "#5a9e56",
-        "PLOT_BG":     "#163A17",
-        "GRID":        "#2D5C2E",
-        "GLOW":        "rgba(90,158,86,0.14)",
+        "LOGO2":       "#E0B84F",
+        "CARD_TOP":    "#E0B84F",
+        "PLOT_BG":     "#121B2E",
+        "GRID":        "#26324B",
+        "GLOW":        "rgba(0,0,0,0)",   # no glow: the family look is flat
     },
     "light": {
-        "BG":          "#FBF8F3",   # warm off-white (marketplace-style); tests/test_contrast.py guards text on it
+        "BG":          "#F3F4F6",   # paper, as on facyke.com; tests/test_contrast.py guards text on it
         "SURFACE":     "#FFFFFF",
-        "SURFACE2":    "#F3EFE8",
-        "TEXT":        "#1C1B18",
-        "TEXT_MUTED":  "#5C574E",
-        "BORDER":      "#E3DDD2",
-        "BTN_BG":      "#407E3C",
+        "SURFACE2":    "#ECEEF2",
+        "TEXT":        "#0F1B2D",
+        "TEXT_MUTED":  "#4E5B72",
+        "BORDER":      "#D7DBE2",
+        "BTN_BG":      "#8A6400",
         "BTN_TEXT":    "#ffffff",
-        "BTN_HOVER_BG":"#5a9e56",
+        "BTN_HOVER_BG":"#6F5000",
         "INPUT_BG":    "#ffffff",
-        "INPUT_TEXT":  "#1A1A1A",
-        "LOGO1":       "#407E3C",
-        "LOGO2":       "#5a9e56",
-        "CARD_TOP":    "#407E3C",
+        "INPUT_TEXT":  "#0F1B2D",
+        "LOGO1":       "#8A6400",
+        "LOGO2":       "#B8901F",
+        "CARD_TOP":    "#8A6400",
         "PLOT_BG":     "#ffffff",
-        "GRID":        "#EEE9DF",
-        "GLOW":        "rgba(64,126,60,0.13)",
+        "GRID":        "#E4E7EC",
+        "GLOW":        "rgba(0,0,0,0)",
     },
 }
 
@@ -71,18 +71,18 @@ def nav_palette(is_dark: bool) -> dict:
     against `bg`; tests/test_contrast.py enforces this."""
     if is_dark:
         return {
-            "bg": "#0F2D10", "fg": "#ffffff",
+            "bg": "#0E1628", "fg": "#ffffff",
             "group": "rgba(255,255,255,0.60)", "item": "rgba(255,255,255,0.75)",
             "divider": "rgba(255,255,255,0.08)", "hover": "rgba(255,255,255,0.05)",
             "active_bg": "rgba(255,255,255,0.07)", "active_text": "#ffffff",
-            "accent": "#7DBF7E", "badge_bg": "#407E3C",
+            "accent": "#E0B84F", "badge_bg": "#8A6400",
         }
     return {
-        "bg": "#F3EFE8", "fg": "#000000",
+        "bg": "#ECEEF2", "fg": "#0F1B2D",
         "group": "rgba(0,0,0,0.60)", "item": "rgba(0,0,0,0.70)",
         "divider": "rgba(0,0,0,0.08)", "hover": "rgba(0,0,0,0.04)",
-        "active_bg": "rgba(64,126,60,0.08)", "active_text": "#1A1A1A",
-        "accent": "#407E3C", "badge_bg": "#407E3C",
+        "active_bg": "rgba(138,100,0,0.10)", "active_text": "#0F1B2D",
+        "accent": "#8A6400", "badge_bg": "#8A6400",
     }
 
 
@@ -150,13 +150,13 @@ def _custom_bg_css(bg_hex: str) -> str:
         INP_BG    = bg_hex
         INP_TEXT  = "#1A1A1A"
     else:
-        TEXT      = "#E8F5E8"
+        TEXT      = "#E9EEF7"
         T_MUTED   = "#9CA3AF"
         SURFACE   = _mix(bg_hex, True, 0.08)
         SURFACE2  = _mix(bg_hex, True, 0.04)
         BORDER    = "rgba(255,255,255,0.12)"
         INP_BG    = SURFACE
-        INP_TEXT  = "#E8F5E8"
+        INP_TEXT  = "#E9EEF7"
 
     return f"""<style>
 /* ── Custom background override ── */
@@ -444,7 +444,7 @@ html body .stApp,
 html body [class*="css"] {{
     background-color: {bg} !important;
     color: {text} !important;
-    font-family: 'Inter', system-ui, sans-serif !important;
+    font-family: 'Schibsted Grotesk', system-ui, sans-serif !important;
 }}
 html body [data-testid="stAppViewContainer"],
 html body [data-testid="stAppViewBlockContainer"] {{
@@ -483,7 +483,7 @@ html body .stApp h4,
 html body .stApp h5,
 html body .stApp h6 {{
     color: {text} !important;
-    font-family: 'Inter', system-ui, sans-serif !important;
+    font-family: 'Schibsted Grotesk', system-ui, sans-serif !important;
     font-weight: 700 !important;
 }}
 html body .stApp p,
@@ -720,7 +720,7 @@ html body [data-testid="stAudioInput"] * {{ color: {text} !important; }}
 """
 
     return f"""<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,500;1,300&display=swap');
+@font-face{{font-family:'Schibsted Grotesk';src:url('/app/static/fonts/SchibstedGrotesk-latin-wght.woff2') format('woff2');font-weight:400 900;font-display:swap;}}
 {css}
 </style>"""
 
@@ -732,10 +732,10 @@ def _build_css(theme_key: str) -> str:
     blend   = "difference" if theme_key == "dark" else "overlay"
     return f"""
 <style>
-/* Inter loaded via <link> in inject() — not @import (avoids render-block) */
+/* Schibsted Grotesk: self-hosted, see @font-face above */
 
 html, body, .stApp, [class*="css"] {{
-    font-family: 'Inter', sans-serif;
+    font-family: 'Schibsted Grotesk', sans-serif;
     background-color: {t['BG']} !important;
     color: {t['TEXT']} !important;
 }}
@@ -893,7 +893,7 @@ section[data-testid="stSidebar"] > div > div > button svg * {{
 
 /* ── Text — semantic elements ── */
 .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6 {{
-    font-family: 'Inter', sans-serif;
+    font-family: 'Schibsted Grotesk', sans-serif;
     color: {t['TEXT']} !important;
 }}
 .stApp p, .stApp li, .stApp label {{
@@ -973,7 +973,7 @@ button[kind="secondary"] {{
     border: none !important;
     border-radius: 6px !important;
     font-weight: 600 !important;
-    font-family: 'Inter', sans-serif !important;
+    font-family: 'Schibsted Grotesk', sans-serif !important;
 }}
 .stButton > button p,
 .stButton > button span,
@@ -1041,7 +1041,7 @@ div[data-baseweb="input"] > div,
     background-color: {t['INPUT_BG']} !important;
     color: {t['INPUT_TEXT']} !important;
     border-color: {t['BORDER']} !important;
-    font-family: 'Inter', sans-serif !important;
+    font-family: 'Schibsted Grotesk', sans-serif !important;
 }}
 /* Selectbox chevron / icon */
 [data-testid="stSelectbox"] svg, [data-testid="stSelectbox"] svg path,
@@ -1111,9 +1111,9 @@ html body [data-testid="stChatInputContainer"],
 html body [data-testid="stChatInputContainer"] > div {{
     background: {'#0f1f10' if t['BG'] < '#888' else '#ffffff'} !important;
     background-color: {'#0f1f10' if t['BG'] < '#888' else '#ffffff'} !important;
-    border: 1px solid {'rgba(90,158,86,0.22)' if t['BG'] < '#888' else 'rgba(64,126,60,0.18)'} !important;
+    border: 1px solid {'rgba(184,144,31,0.22)' if t['BG'] < '#888' else 'rgba(138,100,0,0.18)'} !important;
     border-radius: 20px !important;
-    box-shadow: {'0 0 0 1px rgba(64,126,60,0.12), 0 8px 40px rgba(0,0,0,0.45)' if t['BG'] < '#888' else '0 0 0 1px rgba(64,126,60,0.10), 0 4px 24px rgba(0,0,0,0.10)'} !important;
+    box-shadow: {'0 0 0 1px rgba(138,100,0,0.12), 0 8px 40px rgba(0,0,0,0.45)' if t['BG'] < '#888' else '0 0 0 1px rgba(138,100,0,0.10), 0 4px 24px rgba(0,0,0,0.10)'} !important;
     max-width: 700px !important;
     width: 100% !important;
     margin: 0 auto !important;
@@ -1122,8 +1122,8 @@ html body [data-testid="stChatInputContainer"] > div {{
 }}
 html body [data-testid="stChatInputContainer"]:focus-within,
 html body [data-testid="stChatInputContainer"] > div:focus-within {{
-    border-color: rgba(90,158,86,0.60) !important;
-    box-shadow: {'0 0 0 3px rgba(64,126,60,0.22), 0 8px 40px rgba(0,0,0,0.50)' if t['BG'] < '#888' else '0 0 0 3px rgba(64,126,60,0.18), 0 4px 24px rgba(0,0,0,0.12)'} !important;
+    border-color: rgba(184,144,31,0.60) !important;
+    box-shadow: {'0 0 0 3px rgba(138,100,0,0.22), 0 8px 40px rgba(0,0,0,0.50)' if t['BG'] < '#888' else '0 0 0 3px rgba(138,100,0,0.18), 0 4px 24px rgba(0,0,0,0.12)'} !important;
 }}
 
 /* Textarea */
@@ -1132,7 +1132,7 @@ html body [data-testid="stChatInputContainer"] textarea {{
     background-color: transparent !important;
     color: {'#d4edda' if t['BG'] < '#888' else '#1a1a1a'} !important;
     border: none !important;
-    font-family: 'Inter', sans-serif !important;
+    font-family: 'Schibsted Grotesk', sans-serif !important;
     font-size: 14.5px !important;
     line-height: 1.6 !important;
     caret-color: {PRIMARY} !important;
@@ -1158,15 +1158,15 @@ html body [data-testid="stChatInputSubmitButton"] button {{
     min-width: 36px !important;
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
-    box-shadow: 0 2px 10px rgba(64,126,60,0.50) !important;
+    box-shadow: 0 2px 10px rgba(138,100,0,0.50) !important;
     transition: background .15s, transform .12s, box-shadow .15s !important;
 }}
 html body button[data-testid="stChatInputSubmitButton"]:hover,
 html body [data-testid="stChatInputSubmitButton"]:hover {{
-    background-color: #5a9e56 !important;
-    background: #5a9e56 !important;
+    background-color: #B8901F !important;
+    background: #B8901F !important;
     transform: scale(1.07) !important;
-    box-shadow: 0 4px 16px rgba(64,126,60,0.65) !important;
+    box-shadow: 0 4px 16px rgba(138,100,0,0.65) !important;
 }}
 html body button[data-testid="stChatInputSubmitButton"] svg path:not([fill="none"]),
 html body button[data-testid="stChatInputSubmitButton"] svg line,
@@ -1190,7 +1190,7 @@ html body [data-testid="stChatInputActionButton"] {{
     transition: background .15s !important;
 }}
 html body button[data-testid="stChatInputActionButton"]:hover {{
-    background-color: {'rgba(64,126,60,0.15)' if t['BG'] < '#888' else 'rgba(64,126,60,0.08)'} !important;
+    background-color: {'rgba(138,100,0,0.15)' if t['BG'] < '#888' else 'rgba(138,100,0,0.08)'} !important;
 }}
 html body button[data-testid="stChatInputActionButton"] svg *,
 html body [data-testid="stChatInputActionButton"] svg * {{
@@ -1501,7 +1501,7 @@ div[data-testid="stToggle"] p {{
     font-weight: 600 !important;
     color: {t['TEXT_MUTED']} !important;
     margin: 0 !important;
-    font-family: 'Inter', sans-serif !important;
+    font-family: 'Schibsted Grotesk', sans-serif !important;
     flex: 1 !important;
     line-height: 1.2 !important;
 }}
@@ -1525,8 +1525,7 @@ div[data-testid="stToggle"] input:checked + span[data-testid="stToggleSlider"] {
     border-radius: 12px;
     font-size: 0.75rem;
     font-weight: 600;
-    text-transform: uppercase;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Schibsted Grotesk', sans-serif;
 }}
 .badge-ok      {{ background: {PRIMARY}33; color: {t['TEXT']}; border: 1px solid {PRIMARY}66; }}
 .badge-error   {{ background: {DANGER}22;  color: {DANGER};    border: 1px solid {DANGER}44; }}
@@ -1544,9 +1543,9 @@ div[data-testid="stToggle"] input:checked + span[data-testid="stToggleSlider"] {
     border: 1px solid {t['BORDER']} !important;
 }}
 
-/* ── Type scale (desktop): serif headings, Inter body, mono meta ── */
+/* ── Type scale (desktop): Schibsted Grotesk headings and body, mono meta ── */
 .stApp h1, .stApp h2, .stApp h3 {{
-    font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif !important;
+    font-family: 'Schibsted Grotesk', system-ui, sans-serif !important;
     font-weight: 600 !important;
     letter-spacing: -0.01em !important;
 }}
@@ -1578,8 +1577,6 @@ div[data-testid="stToggle"] input:checked + span[data-testid="stToggleSlider"] {
     font-size: 0.78rem;
     font-weight: 600;
     color: {t['TEXT_MUTED']};
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
 }}
 .metric-value {{
     font-size: 1.9rem;
@@ -1601,7 +1598,7 @@ div[data-testid="stToggle"] input:checked + span[data-testid="stToggleSlider"] {
     padding: 1px 6px;
     border-radius: 8px;
     font-size: 0.7rem;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
 }}
 
 /* ── Responsive — Tablet (≤900px) ── */
@@ -1686,8 +1683,8 @@ def _inject_chat_input_js(theme_key: str) -> None:
     _bg   = "#0f1f10" if _dark else "#ffffff"
     _text = "#d4edda" if _dark else "#1a1a1a"
     _ph   = "rgba(255,255,255,0.32)" if _dark else "rgba(0,0,0,0.35)"
-    _border = "rgba(90,158,86,0.25)" if _dark else "rgba(64,126,60,0.20)"
-    _shadow = "0 0 0 1px rgba(64,126,60,0.12),0 8px 40px rgba(0,0,0,0.45)" if _dark else "0 0 0 1px rgba(64,126,60,0.10),0 4px 24px rgba(0,0,0,0.10)"
+    _border = "rgba(184,144,31,0.25)" if _dark else "rgba(138,100,0,0.20)"
+    _shadow = "0 0 0 1px rgba(138,100,0,0.12),0 8px 40px rgba(0,0,0,0.45)" if _dark else "0 0 0 1px rgba(138,100,0,0.10),0 4px 24px rgba(0,0,0,0.10)"
     _components.html(f"""<script>
 (function(){{
   var doc = window.parent.document;
@@ -1721,14 +1718,14 @@ def _inject_chat_input_js(theme_key: str) -> None:
         padding: 4px 6px !important;
       }}
       [data-testid="stChatInputContainer"]:focus-within {{
-        border-color: rgba(90,158,86,0.60) !important;
-        box-shadow: 0 0 0 3px rgba(64,126,60,0.22),0 8px 40px rgba(0,0,0,0.50) !important;
+        border-color: rgba(184,144,31,0.60) !important;
+        box-shadow: 0 0 0 3px rgba(138,100,0,0.22),0 8px 40px rgba(0,0,0,0.50) !important;
       }}
       [data-testid="stChatInputContainer"] textarea {{
         background: transparent !important;
         background-color: transparent !important;
         color: {_text} !important;
-        caret-color: #407E3C !important;
+        caret-color: #8A6400 !important;
         border: none !important;
         min-height: 52px !important;
         padding: 14px 56px 14px 16px !important;
@@ -1741,18 +1738,18 @@ def _inject_chat_input_js(theme_key: str) -> None:
         opacity: 1 !important;
       }}
       button[data-testid="stChatInputSubmitButton"] {{
-        background: #407E3C !important;
-        background-color: #407E3C !important;
+        background: #8A6400 !important;
+        background-color: #8A6400 !important;
         border: none !important;
         border-radius: 50% !important;
         width: 36px !important;
         height: 36px !important;
         min-width: 36px !important;
-        box-shadow: 0 2px 10px rgba(64,126,60,0.50) !important;
+        box-shadow: 0 2px 10px rgba(138,100,0,0.50) !important;
       }}
       button[data-testid="stChatInputSubmitButton"]:hover {{
-        background: #5a9e56 !important;
-        background-color: #5a9e56 !important;
+        background: #B8901F !important;
+        background-color: #B8901F !important;
         transform: scale(1.07) !important;
       }}
       button[data-testid="stChatInputSubmitButton"] svg path:not([fill="none"]),
@@ -1768,8 +1765,8 @@ def _inject_chat_input_js(theme_key: str) -> None:
         border-radius: 50% !important;
       }}
       button[data-testid="stChatInputActionButton"] svg * {{
-        fill: #407E3C !important;
-        stroke: #407E3C !important;
+        fill: #8A6400 !important;
+        stroke: #8A6400 !important;
       }}
     `;
     doc.head.appendChild(s);
@@ -1995,15 +1992,8 @@ def inject():
     TEXT_MUTED = t["TEXT_MUTED"]
     _CURRENT_THEME = t
     SURFACE = t["SURFACE"]
-    # Inject Google Fonts via <link> (non-blocking) — only once per session
-    if not st.session_state.get("_fonts_injected"):
-        st.markdown(
-            '<link rel="preconnect" href="https://fonts.googleapis.com">'
-            '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-            '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&family=JetBrains+Mono:wght@400;500&display=swap">',
-            unsafe_allow_html=True,
-        )
-        st.session_state["_fonts_injected"] = True
+    # The font (Schibsted Grotesk) is self-hosted: @font-face in _build_css, file in dashboard/static/fonts (served by Streamlit's
+    # static serving, .streamlit/config.toml). Nothing is requested from Google.
     st.markdown(_build_css(theme_key), unsafe_allow_html=True)
     _inject_chat_input_js(theme_key)
     # Namespace brand color override (client/viewer workspaces)
@@ -2106,7 +2096,7 @@ def _inject_header_fix_js(header_bg: str, text_color: str) -> None:
   var ARROW_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" style="display:block;pointer-events:none"><path fill="#ffffff" d="M13 19V7.83l4.88 4.88c.39.39 1.03.39 1.42 0a.996.996 0 000-1.41l-6.59-6.59a.996.996 0 00-1.41 0l-6.6 6.58a.996.996 0 101.41 1.41L11 7.83V19c0 .55.45 1 1 1s1-.45 1-1z"/></svg>';
   function fixChatSubmit() {{
     function applySubmit(btn) {{
-      btn.style.setProperty('background-color', '#407E3C', 'important');
+      btn.style.setProperty('background-color', '#8A6400', 'important');
       btn.style.setProperty('border', 'none', 'important');
       btn.style.setProperty('border-radius', '6px', 'important');
       btn.style.setProperty('display', 'flex', 'important');
@@ -2130,8 +2120,8 @@ def _inject_header_fix_js(header_bg: str, text_color: str) -> None:
       el.style.setProperty('border', 'none', 'important');
       el.style.setProperty('box-shadow', 'none', 'important');
       el.querySelectorAll('svg path, svg line, svg polyline, svg circle').forEach(function(p) {{
-        p.style.setProperty('fill', '#407E3C', 'important');
-        p.style.setProperty('stroke', '#407E3C', 'important');
+        p.style.setProperty('fill', '#8A6400', 'important');
+        p.style.setProperty('stroke', '#8A6400', 'important');
       }});
     }});
   }}
@@ -2189,21 +2179,21 @@ def sidebar_logo():
         st.sidebar.markdown(f"""
 <div style="padding:1rem 0.5rem;text-align:center;">
   <div style="font-size:1.35rem;font-weight:800;color:{_esc(c1)};
-              letter-spacing:1px;font-family:'Inter',sans-serif;line-height:1.2;">
+              letter-spacing:1px;font-family:'Schibsted Grotesk',sans-serif;line-height:1.2;">
     {icon + " " if icon else ""}{_esc(company)}
   </div>
-  <div style="font-size:0.62rem;color:{t['TEXT_MUTED']};letter-spacing:1px;margin-top:3px;">
-    POWERED BY <span style="color:{_esc(c2)};font-weight:700;">CLAUDEOS</span>
+  <div style="font-size:0.62rem;color:{t['TEXT_MUTED']};margin-top:3px;">
+    Powered by <span style="color:{_esc(c2)};font-weight:700;">ClaudeOS</span>
   </div>
 </div>
 """, unsafe_allow_html=True)
     else:
         st.sidebar.markdown(f"""
 <div style="padding:1rem 0.5rem;text-align:center;">
-  <div style="font-size:1.5rem;font-weight:800;color:{t['LOGO1']};letter-spacing:2px;font-family:'Inter',sans-serif;">
-    CLAUDE<span style="color:{t['LOGO2']};">OS</span>
+  <div style="font-size:1.5rem;font-weight:800;color:{t['LOGO1']};letter-spacing:-0.03em;font-family:'Schibsted Grotesk',sans-serif;">
+    Claude<span style="color:{t['LOGO2']};">OS</span>
   </div>
-  <div style="font-size:0.7rem;color:{t['TEXT_MUTED']};letter-spacing:1px;">AI OPERATING SYSTEM</div>
+  <div style="font-size:0.78rem;color:{t['TEXT_MUTED']};">AI operating system</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -2447,7 +2437,7 @@ def system_health_bar(api_base: str, token: str) -> None:
 
   // ── helpers ─────────────────────────────────────────────────────────
   function barColor(pct) {{
-    if (pct < 60)  return '#407E3C';
+    if (pct < 60)  return '#8A6400';
     if (pct < 80)  return '#f59e0b';
     if (pct < 90)  return '#f97316';
     return '#ef4444';
@@ -2476,7 +2466,7 @@ def system_health_bar(api_base: str, token: str) -> None:
       return x.toFixed(1) + ',' + y.toFixed(1);
     }}).join(' ');
     return '<svg width="' + width + '" height="' + height + '" style="display:inline-block;vertical-align:middle;opacity:0.9;" viewBox="0 0 ' + width + ' ' + height + '">'
-      + '<polyline points="' + pts + '" fill="none" stroke="#7DBF7E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<polyline points="' + pts + '" fill="none" stroke="#E0B84F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
       + '</svg>';
   }}
 
@@ -2498,16 +2488,16 @@ def system_health_bar(api_base: str, token: str) -> None:
   bar.id = 'cos-health-bar';
   bar.style.cssText = [
     'position:fixed', 'top:0', 'left:0', 'right:0', 'height:42px',
-    'background:#0d1a0e', 'border-bottom:1px solid #2D5C2E',
+    'background:#0E1628', 'border-bottom:1px solid #26324B',
     'z-index:99999', 'display:flex', 'align-items:center',
     'justify-content:center', 'gap:28px', 'box-sizing:border-box',
-    'font-family:Inter,system-ui,sans-serif', 'font-size:11.5px',
-    'color:#E8F5E8', 'user-select:none', 'padding:0 24px'
+    'font-family:Schibsted Grotesk,system-ui,sans-serif', 'font-size:11.5px',
+    'color:#E9EEF7', 'user-select:none', 'padding:0 24px'
   ].join(';');
 
   function label(text) {{
     var s = doc.createElement('span');
-    s.style.cssText = 'font-weight:700;font-size:10.5px;letter-spacing:0.07em;color:#7DBF7E;text-transform:uppercase;white-space:nowrap;';
+    s.style.cssText = 'font-weight:700;font-size:10.5px;color:#E0B84F;white-space:nowrap;';
     s.textContent = text;
     return s;
   }}
@@ -2601,7 +2591,7 @@ def system_health_bar(api_base: str, token: str) -> None:
     while (wrap.children.length > 1) wrap.removeChild(wrap.lastChild);
     wrap.appendChild(makeBar(barPct, 72));
     var val = doc.createElement('span');
-    val.style.cssText = 'font-size:11.5px;font-weight:600;color:#E8F5E8;white-space:nowrap;';
+    val.style.cssText = 'font-size:11.5px;font-weight:600;color:#E9EEF7;white-space:nowrap;';
     val.textContent = text;
     wrap.appendChild(val);
     if (sparkHtml) {{
@@ -2614,7 +2604,7 @@ def system_health_bar(api_base: str, token: str) -> None:
   function updateUptime(wrap, serverUp) {{
     while (wrap.children.length > 1) wrap.removeChild(wrap.lastChild);
     var val = doc.createElement('span');
-    val.style.cssText = 'font-size:11.5px;font-weight:600;color:#E8F5E8;';
+    val.style.cssText = 'font-size:11.5px;font-weight:600;color:#E9EEF7;';
     val.textContent = serverUp;
     wrap.appendChild(val);
   }}
@@ -2678,7 +2668,7 @@ def aurora_hero(title: str, subtitle: str = "", pill: str = "") -> None:
     _a = (brand.get("accent_color") or ACCENT).strip() or ACCENT
     pill_html = (
         f'<span style="display:inline-block;color:{t["TEXT_MUTED"]};'
-        f"font-family:'JetBrains Mono',monospace;"
+        f"font-family:ui-monospace, 'Cascadia Code', Consolas, monospace;"
         f'font-size:0.72rem;font-weight:500;letter-spacing:0.04em;margin-bottom:0.75rem;">'
         f'<span style="color:{_p};">●</span> {pill}</span>'
     ) if pill else ""
@@ -2691,7 +2681,7 @@ def aurora_hero(title: str, subtitle: str = "", pill: str = "") -> None:
     # block in markdown and render the rest as an indented code block.
     h1_html = (
         f'<h1 style="margin:0;font-size:2.5rem;font-weight:600;color:{t["TEXT"]};'
-        f"font-family:'Source Serif 4',Georgia,serif;line-height:1.15;letter-spacing:-0.015em;\">"
+        f"font-family:'Schibsted Grotesk',system-ui,sans-serif;line-height:1.15;letter-spacing:-0.015em;\">"
         f'{title}</h1>'
     ) if title else ""
     st.markdown(

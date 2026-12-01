@@ -1,6 +1,18 @@
 [theme]
+# Streamlit's own widgets before the dashboard CSS loads: the Facyke dark palette with ClaudeOS ochre (dashboard/components/brand.py THEMES).
 base = "dark"
-primaryColor = "#888888"
-backgroundColor = "#0d0d0d"
-secondaryBackgroundColor = "#1a1a1a"
-textColor = "#ffffff"
+primaryColor = "#E0B84F"
+backgroundColor = "#0B1222"
+secondaryBackgroundColor = "#121B2E"
+textColor = "#E9EEF7"
+font = "Schibsted Grotesk, sans-serif"
+
+[server]
+# Serves dashboard/static/ at /app/static/: the self-hosted font (no request to Google Fonts).
+enableStaticServing = true
+
+# The same font for Streamlit's own widgets (Streamlit 1.45+): the file is served from dashboard/static/fonts.
+[[theme.fontFaces]]
+family = "Schibsted Grotesk"
+url = "app/static/fonts/SchibstedGrotesk-latin-wght.woff2"
+weight = "400 900"
