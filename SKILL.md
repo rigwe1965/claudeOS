@@ -646,7 +646,7 @@ Every deployment built by this skill includes all of the following. Nothing is c
 | Product name | **FacykeOS** — commercial brand name; internal codebase retains ClaudeOS |
 | Landing page | `docs/landing/index.html` — standalone HTML marketing page; hero, features, personas, pricing preview, FAQ |
 | Pricing page | `docs/landing/pricing.html` — 3-tier cards, comparison table, Formspree booking form; replace `YOUR_FORM_ID` with real Formspree endpoint |
-| Pricing tiers | Developer $197 one-time \| Business $997 + $147/mo \| Agency $497 + $97/mo or $997 flat unlimited |
+| Pricing tiers | Developer free (MIT) \| Business EUR 790 setup + EUR 79/mo optional support \| Agency Partner EUR 49/mo incl. 5 active clients, +EUR 9 per extra, or EUR 490/yr |
 | Buyer collateral | `docs/PRODUCT_README.md`, `docs/SETUP_GUIDE_NONTECHNICAL.md`, `docs/AGENCY_LICENSE.md` |
 | Distribution ZIP | `scripts/build_package.py` → `dist/FacykeOS-v17.4.0.zip`; excludes .env, data/, logs/, dev scripts |
 | Replacements needed | Update `info@facyke.com` email + Formspree form ID in landing/pricing HTML before distributing |

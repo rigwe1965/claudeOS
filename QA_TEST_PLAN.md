@@ -807,7 +807,7 @@ print('Dev scripts leaked:', dev if dev else 'NONE')
 1. Open `docs/landing/index.html` in browser (double-click or `start`)
 2. **Expected:** Hero loads with green gradient, "FacykeOS" heading visible, no broken CSS
 3. Open `docs/landing/pricing.html`
-4. **Expected:** 3 pricing cards visible ($197 / $997+$147mo / $497+$97mo), comparison table renders
+4. **Expected:** 3 pricing cards visible (Free / €790+€79mo / €49mo), comparison table renders
 
 ---
 

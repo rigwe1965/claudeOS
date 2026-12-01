@@ -79,7 +79,7 @@ Either side may end a plan with 30 days' notice. facyke may end it immediately f
 
 ## 8. Governing law
 
-> **OWNER TO DECIDE, with legal advice, before these terms are used.** v17.0 named Nigerian law and arbitration in Lagos. Choose the governing law and venue that fit the entity that signs the contract.
+These terms are governed by the laws of the Federal Republic of Germany, excluding the UN Convention on Contracts for the International Sale of Goods (CISG). For business customers the place of jurisdiction is the registered seat of facyke in Germany, unless mandatory law gives another court jurisdiction. Mandatory consumer-protection rules of your country of residence in the EU are not affected. Before a dispute goes to court, both sides first try to settle it by talking, for 30 days.
 
 ---
 
