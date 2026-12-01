@@ -256,8 +256,22 @@ def api_post(path: str, data: dict = None, timeout: int = 5, method: str = "POST
 
 
 # ── System health bar (admin only) ───────────────────────────────────────────
+@st.fragment(run_every=15)
+def _health_bar_live() -> None:
+    """Fetch the host figures here on the server (the API address is not reachable from the
+    visitor's browser) and redraw the bar every 15 seconds without rerunning the page."""
+    stats = None
+    try:
+        r = requests.get(f"{API_BASE}/system/hardware", headers=_get_headers(), timeout=3)
+        if r.ok:
+            stats = r.json()
+    except Exception as e:
+        logger.debug("health bar: %s", e)
+    system_health_bar(stats)
+
+
 if st.session_state.get("user_role") == "admin":
-    system_health_bar(API_BASE, st.session_state.get("jwt_token", ""))
+    _health_bar_live()
 else:
     clear_health_bar()
 

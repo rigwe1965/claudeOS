@@ -5,6 +5,7 @@ Dark:  near-black green bg (#0B1222) with green-tinted surfaces.
 Light: clean white bg with gray borders, near-black text.
 """
 from html import escape as _esc
+import json as _json
 import streamlit as st
 import streamlit.components.v1 as _components
 from dashboard.components.proxy import PROXY_CSS
@@ -2415,18 +2416,21 @@ def clear_health_bar() -> None:
 """, height=0)
 
 
-def system_health_bar(api_base: str, token: str) -> None:
+def system_health_bar(stats: dict | None) -> None:
     """Fixed-top system health bar — admin/operator only.
 
     Renders CPU%, RAM, Disk, and Uptime in a compact 42px bar pinned to the
-    top of the viewport. Polls GET /system/hardware every 10 seconds via JS.
+    top of the viewport, from the GET /system/hardware figures the dashboard
+    server fetched (``stats``; None when the API could not be reached). The
+    caller refreshes it on a timer (app.py, st.fragment). The browser never
+    calls the API itself: the API address is only reachable from the server.
     Stores last 20 CPU samples in localStorage for the mini sparkline.
     """
+    data = _json.dumps(stats if isinstance(stats, dict) else None).replace("</", "<\\/")
     _components.html(f"""
 <script>
 (function() {{
-  var API_BASE = {repr(api_base)};
-  var TOKEN    = {repr(token)};
+  var DATA     = {data};
   var doc      = window.parent.document;
 
   // ── remove stale bar from prior reruns ──────────────────────────────
@@ -2520,7 +2524,7 @@ def system_health_bar(api_base: str, token: str) -> None:
   var dskWrap = doc.createElement('div');
   dskWrap.id  = 'cos-hb-dsk';
   dskWrap.style.cssText = 'display:flex;align-items:center;gap:6px;';
-  dskWrap.appendChild(label('DISK C:'));
+  dskWrap.appendChild(label('DISK'));
   bar.appendChild(dskWrap);
 
   // Divider
@@ -2609,41 +2613,34 @@ def system_health_bar(api_base: str, token: str) -> None:
     wrap.appendChild(val);
   }}
 
-  // ── fetch & render ───────────────────────────────────────────────────
-  function fetchStats() {{
-    fetch(API_BASE + '/system/hardware', {{
-      headers: {{ 'Authorization': 'Bearer ' + TOKEN }}
-    }})
-    .then(function(r) {{ if (!r.ok) throw new Error(r.status); return r.json(); }})
-    .then(function(d) {{
-      bar.style.opacity = '1';
+  // ── render the figures the server fetched ────────────────────────────
+  function num(v) {{ return (typeof v === 'number' && isFinite(v)) ? v : null; }}
+  var d = DATA || {{}};
+  if (num(d.cpu_pct) === null) {{
+    // API not reachable (or not allowed): say so instead of showing bare labels
+    bar.style.opacity = '0.6';
+    updateUptime(cpuWrap, 'unavailable');
+  }} else {{
+    bar.style.opacity = '1';
 
-      // CPU
-      var hist = pushCpuHistory(d.cpu_pct);
-      var spark = sparkline(hist, 44, 16);
-      updateSection(cpuWrap,  'CPU',    d.cpu_pct,  d.cpu_pct.toFixed(1) + '%', spark);
+    // CPU
+    var hist = pushCpuHistory(d.cpu_pct);
+    var spark = sparkline(hist, 44, 16);
+    updateSection(cpuWrap,  'CPU',    d.cpu_pct,  d.cpu_pct.toFixed(1) + '%', spark);
 
-      // RAM
+    // RAM
+    if (num(d.ram_pct) !== null && num(d.ram_used_gb) !== null && num(d.ram_total_gb) !== null)
       updateSection(ramWrap,  'RAM',    d.ram_pct,
         d.ram_used_gb.toFixed(1) + ' / ' + d.ram_total_gb.toFixed(1) + ' GB', null);
 
-      // Disk
-      updateSection(dskWrap,  'DISK C:', d.disk_pct,
+    // Disk
+    if (num(d.disk_pct) !== null && num(d.disk_used_gb) !== null && num(d.disk_total_gb) !== null)
+      updateSection(dskWrap,  'DISK', d.disk_pct,
         d.disk_used_gb.toFixed(1) + ' / ' + d.disk_total_gb.toFixed(1) + ' GB', null);
 
-      // Uptime — server uptime (since Flask start)
-      updateUptime(uptWrap, d.server_uptime);
-    }})
-    .catch(function(e) {{
-      bar.style.opacity = '0.4';
-    }});
+    // Uptime — server uptime (since Flask start)
+    if (d.server_uptime) updateUptime(uptWrap, String(d.server_uptime));
   }}
-
-  fetchStats();
-  var _iv = setInterval(fetchStats, 30000);
-
-  // clean up interval when iframe is destroyed
-  window.addEventListener('beforeunload', function() {{ clearInterval(_iv); }});
 }})();
 </script>
 """, height=0)
