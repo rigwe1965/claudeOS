@@ -158,7 +158,7 @@ Create the following directory structure in the current working directory:
 ├── docs/
 │   ├── PRODUCT_README.md                 ← buyer-facing package overview
 │   ├── SETUP_GUIDE_NONTECHNICAL.md       ← 10-part setup guide for non-technical buyers
-│   ├── AGENCY_LICENSE.md                 ← agency/reseller license terms
+│   ├── AGENCY_LICENSE.md                 ← Agency Partner service terms (code itself is MIT)
 │   └── landing/
 │       ├── index.html                    ← marketing landing page
 │       └── pricing.html                  ← pricing + booking form

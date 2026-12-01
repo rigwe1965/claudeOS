@@ -1,0 +1,17 @@
+# docker compose up -d --build   -> dashboard at http://localhost:8501
+services:
+  facykeos:
+    build:
+      context: .
+      args:
+        WITH_SEMANTIC: "0"        # set "1" to include semantic search (large image)
+    env_file: .env                # copy .env.example to .env and set CLAUDEOS_SECRET_KEY and ANTHROPIC_API_KEY
+    environment:
+      ALLOWED_ORIGINS: "http://localhost:8501"
+    ports:
+      - "127.0.0.1:8501:8501"     # bound to this machine; put a reverse proxy with HTTPS in front for remote access
+    volumes:
+      - facykeos-data:/app/data   # database, vector store, vault, outputs, logs
+    restart: unless-stopped
+volumes:
+  facykeos-data:
