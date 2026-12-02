@@ -87,8 +87,8 @@
 ### Install
 
 ```powershell
-git clone https://github.com/rigwe1965/claudeOS.git
-cd FacykeOS
+git clone https://github.com/rigwe1965/facykeOS.git
+cd facykeOS
 pip install -r requirements.txt
 pip install rank-bm25 plotly
 ```
