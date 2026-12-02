@@ -96,7 +96,7 @@ def _base_template(title: str, body: str, cta_label: str = "", cta_url: str = ""
             border:1px solid #e5e7eb;overflow:hidden;">
   <div style="background:#407E3C;padding:20px 24px;">
     <div style="font-size:1.2rem;font-weight:800;color:#fff;letter-spacing:2px;">
-      CLAUDE<span style="color:#7DBF7E;">OS</span>
+      FACYKE<span style="color:#7DBF7E;">OS</span>
     </div>
     <div style="font-size:0.7rem;color:#c8e6c9;letter-spacing:1px;margin-top:2px;">
       AI OPERATING SYSTEM
