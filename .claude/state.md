@@ -65,7 +65,7 @@ ClaudeOS is fully upgraded to state-of-the-art AI OS.
 
 ### Phase 12: Event-Driven + Protocol
 - **12.1 Webhooks** — `POST /workflows/<name>/webhook/enable` generates secret. `POST /workflows/<name>/trigger` public endpoint authenticated via X-Webhook-Secret header. Migration 016 adds webhook_secret + webhook_enabled to workflows. Dashboard "Webhooks" tab.
-- **12.2 MCP Server** — `mcp/server.py` exposes all 12 agents as MCP tools + memory search tool. Start via `scripts/start_mcp.ps1` (port 5100).
+- **12.2 MCP Server** — `claudeos_mcp/server.py` exposes all 12 agents as MCP tools + memory search tool. Start via `scripts/start_mcp.ps1` (port 5100).
 - **12.3 A2A Cards** — `GET /api/v1/agents/<name>/.well-known/agent.json` returns A2A Agent Card per spec.
 
 ### Phase 13: Multimodal + Dashboard
@@ -80,7 +80,7 @@ ClaudeOS is fully upgraded to state-of-the-art AI OS.
 - `memory/retriever.py`
 - `memory/consolidator.py`
 - `mcp/__init__.py`
-- `mcp/server.py`
+- `claudeos_mcp/server.py`
 - `dashboard/_pages/_observability.py`
 - `scripts/start_mcp.ps1`
 - `memory/db/migrations/014_agent_eval_scores.sql`
