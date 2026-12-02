@@ -1,4 +1,4 @@
-# ClaudeOS — Manual QA Test Plan
+# FacykeOS — Manual QA Test Plan
 **Version:** 1.2 | **System:** Flask :5000 + Streamlit :8501
 **How to use:** Work top-to-bottom. Mark each item PASS / FAIL / SKIP. Fix all FAILs before client handover.
 
@@ -155,7 +155,7 @@
    - Namespace: `global`
    - Category: `fact`
    - Key: `test_entry_001`
-   - Value: `ClaudeOS QA test entry — created during manual test`
+   - Value: `FacykeOS QA test entry — created during manual test`
    - Source: `manual_test`
    - Confidence: `1.0`
 3. Click **Save**
