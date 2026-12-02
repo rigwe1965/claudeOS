@@ -129,7 +129,7 @@ def test_format_problems_are_reported(tmp_path):
 
 
 def test_unquoted_colon_in_description_is_caught_as_invalid_yaml(tmp_path):
-    # Found 2026-11-23 in claudeos-qa-review: "Read-only: it never edits files" is not valid YAML unquoted. Claude Code accepts it,
+    # Found 2026-11-23 in facykeos-qa-review: "Read-only: it never edits files" is not valid YAML unquoted. Claude Code accepts it,
     # stricter parsers in other tools do not.
     make_skill(tmp_path, "colon", md="---\nname: colon\ndescription: Reviews code. Read-only: it never edits files.\n---\nbody\n")
     assert "the front matter is not valid YAML" in ss.inventory(roots=custom(tmp_path))[0][0]["spec_problems"]
