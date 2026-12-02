@@ -117,7 +117,7 @@ python scripts/migrate.py
 python scripts/seed_agents.py
 python scripts/seed_workflows.py
 python scripts/seed_namespaces.py
-python scripts/create_admin.py --username admin --password Admin123!
+python scripts/create_admin.py --username admin --password '<choose a strong password>'
 ```
 
 ### Start
