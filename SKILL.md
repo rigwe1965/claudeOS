@@ -69,7 +69,7 @@ BRAND_DARK        = darken BRAND_PRIMARY by ~20%  (e.g. "#2d5a29" for green)
 CLIENT_DESC       = Q3 answer OR "An AI-powered business platform."
 
 SECRET_KEY        = generate random 48-char hex string
-ADMIN_PASSWORD    = "Admin123!" + first 4 chars of CLIENT_SLUG (e.g. "Admin123!acme")
+ADMIN_PASSWORD    = generate a random 16+ char password (upper+lower+digit); never derive it from the client name, never reuse it
 ```
 
 ---

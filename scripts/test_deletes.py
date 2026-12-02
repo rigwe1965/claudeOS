@@ -3,10 +3,13 @@ import requests, sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 BASE = "http://localhost:5000/api/v1"
+LOGIN = {"username": os.environ.get("TEST_ADMIN_USER", "admin"), "password": os.environ.get("TEST_ADMIN_PASSWORD", "")}
+if not LOGIN["password"]:
+    sys.exit("Set TEST_ADMIN_PASSWORD (and TEST_ADMIN_USER if not admin) for a throwaway test instance.")
 results = {}
 
 # Auth
-r = requests.post(f"{BASE}/auth/login", json={"username":"admin","password":"Admin123!"}, timeout=5)
+r = requests.post(f"{BASE}/auth/login", json=LOGIN, timeout=5)
 if not r.ok:
     print("LOGIN FAILED:", r.status_code, r.text[:200]); sys.exit(1)
 tok = r.json()["access_token"]
@@ -110,7 +113,7 @@ else:
 # ─────────────────────────────── SESSIONS ─────────────────────────────
 
 # 9. Session single revoke (create a throwaway session first)
-requests.post(f"{BASE}/auth/login", json={"username":"admin","password":"Admin123!"}, timeout=5)
+requests.post(f"{BASE}/auth/login", json=LOGIN, timeout=5)
 sess_r = requests.get(f"{BASE}/admin/sessions", headers=H, timeout=5)
 sess_list = sess_r.json() if sess_r.ok else []
 if isinstance(sess_list, list) and sess_list:
@@ -121,7 +124,7 @@ else:
     results["session_revoke"] = "SKIP (no sessions)"
 
 # 10. Session bulk revoke
-requests.post(f"{BASE}/auth/login", json={"username":"admin","password":"Admin123!"}, timeout=5)
+requests.post(f"{BASE}/auth/login", json=LOGIN, timeout=5)
 sess_r2 = requests.get(f"{BASE}/admin/sessions", headers=H, timeout=5)
 sess_list2 = sess_r2.json() if sess_r2.ok else []
 if isinstance(sess_list2, list) and sess_list2:
