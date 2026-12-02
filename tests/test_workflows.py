@@ -307,3 +307,27 @@ def test_webhook_oversized_body(client, admin_headers):
         headers={"X-Webhook-Secret": "some-secret"},
     )
     assert resp.status_code in (400, 403, 413)
+
+
+def test_webhook_ignores_a_namespace_in_the_body(client, admin_headers, monkeypatch):
+    """A webhook caller holds one workflow's secret, so it runs in that workflow's namespace and never another client's."""
+    from workflows import pipeline
+    _db_seed_workflow(name="ns-wf", namespace="acme")
+    enabled = client.post("/api/v1/workflows/ns-wf/webhook/enable", headers=admin_headers)
+    assert enabled.status_code == 200
+    secret = enabled.json["webhook_secret"]
+
+    seen = {}
+
+    def fake_create_run_record(workflow_id, triggered_by, context):
+        seen["context"] = dict(context)
+        return "run-1"
+
+    monkeypatch.setattr(pipeline, "create_run_record", fake_create_run_record)
+    monkeypatch.setattr(pipeline, "run", lambda *a, **k: None)
+
+    resp = client.post("/api/v1/workflows/ns-wf/trigger", json={"context": {"namespace": "other-client", "x": 1}},
+                       headers={"X-Webhook-Secret": secret})
+    assert resp.status_code == 202
+    assert seen["context"]["namespace"] == "acme"
+    assert seen["context"]["x"] == 1

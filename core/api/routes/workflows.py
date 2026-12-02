@@ -286,7 +286,8 @@ def webhook_trigger(name: str):
     context = body.get("context", {})
     if not isinstance(context, dict):
         context = {}
-    context["namespace"] = context.get("namespace") or wf.namespace
+    # Always the workflow's own namespace: the caller holds this workflow's secret, not another client's.
+    context["namespace"] = wf.namespace
     context["trigger_source"] = "webhook"
 
     run_id = pipeline.create_run_record(wf.id, "webhook", context)
