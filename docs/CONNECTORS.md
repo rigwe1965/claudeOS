@@ -6,6 +6,10 @@ say which client (namespace) may use it.
 
 **Off by default.** Nothing below happens until you set `MCP_CONNECTORS_ENABLED=true`.
 
+**Not to be confused with the MCP *server*.** FacykeOS has two separate MCP features that point in opposite directions. The MCP server (`claudeos_mcp`, port 5100, `scripts/start_mcp.ps1`) lets *other tools call your agents*. Connectors (this page) let *your agents call other tools*. They do not depend on each other.
+
+For a plain-language summary to give a customer, see [CONNECTORS_EXPLAINER.md](CONNECTORS_EXPLAINER.md).
+
 ## Set up (5 steps)
 
 1. Install the MCP SDK once: `pip install "mcp>=1,<2"`.

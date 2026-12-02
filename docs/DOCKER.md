@@ -25,6 +25,12 @@ docker run --rm -v facykeos_facykeos-data:/data -v "$PWD":/backup alpine tar czf
 ```
 (The volume name is `<folder>_facykeos-data`; check with `docker volume ls`.) Back up before every upgrade.
 
+## Saved chats
+The dashboard saves each person's chat with an agent so it survives a refresh. It is private to that person, stored in the database (and so in the backups above), and deleted automatically after `CONVERSATION_RETENTION_DAYS` days (default 90, set `0` to keep until the person clicks **Clear**). Add the line to `.env` and run `docker compose up -d`.
+
+## Connectors
+Agents can use tools from external MCP servers (see [CONNECTORS.md](CONNECTORS.md)). Off by default, and the standard image does not include the MCP SDK or any MCP server. To use connectors in Docker, build your own image on top of this one that installs `mcp>=1,<2` and the server you want (a connector server is started as a program inside the container), mount your `data/connectors.json`, then set `MCP_CONNECTORS_ENABLED=true`.
+
 ## Several clients
 Each client gets its own namespace inside one install. If a client must be fully separate (own database and key), run another copy with its own folder, `.env` and port: change the left side of `ports` (e.g. `127.0.0.1:8502:8501`) and the project name (`docker compose -p client-b up -d`).
 

@@ -84,18 +84,20 @@ Browse, search, write, and delete memory entries.
 The Agents page has three tabs:
 
 #### Chat tab
-Conversational multi-turn chat with any agent. Each session maintains full conversation history per agent. Features:
+Conversational multi-turn chat with any agent. Each agent keeps one conversation per person and namespace, saved on the server. Features:
 - **Streaming responses** — tokens appear as they arrive, no waiting for the full output. Fully implemented via Server-Sent Events (SSE) with token-by-token rendering.
 - **Image/screenshot upload** — attach images for visual analysis (e.g. UI screenshots, charts, documents)
 - **Voice input** — click the microphone button, record audio, and the system auto-transcribes it into the prompt field
-- **Conversation history** — full back-and-forth exchange shown per agent; **history is restored from the database on every page refresh** — conversations are never lost between sessions
+- **Conversation history** — the full back-and-forth with each agent. It is saved when a reply finishes and **restored on every page refresh and new sign-in**. It is private: only you see your own conversations, whatever your role. A chat that fails is not saved, images are not saved, and each saved message is capped at 20,000 characters. Old conversations are deleted automatically (see **Saved chats and privacy** below)
 - **Agent descriptions in dropdown** — the agent selector shows `[CATEGORY] description` for each agent so you can choose the right specialist at a glance
 - **Context degraded warning** — if memory retrieval times out, a subtle caption appears under the affected response noting that business-specific context may be missing
-- **Clear conversation** — button resets the current conversation and starts a new session
+- **Clear** — deletes your saved conversation with the selected agent in the selected namespace and starts a fresh one. This is permanent and is recorded in the audit log
 - **Eval score badges** — every assistant response shows its quality score after the async eval completes (~10 seconds)
 - **Token usage** — token count displayed after each response
 
 Every streaming chat run is saved to run history automatically, with output, tokens, and eval score recorded.
+
+**Saved chats and privacy.** Conversations not used for `CONVERSATION_RETENTION_DAYS` days (default **90**) are deleted every night at 03:15; set it to `0` to keep them until the person clicks Clear. The administrator sets it in `.env`. The text of a chat is stored in the database (and in its backups) as it was typed, so treat both as confidential. Only the dashboard chat saves history; runs started through `POST /agents/<name>/run` (API calls and workflows) record the run, not a conversation.
 
 #### Catalog tab
 The original agent grid: all 12 registered agents with their descriptions, capabilities, and a quick-run form. Run any agent with a custom prompt and namespace. Live output polling auto-refreshes every 3 seconds until the run completes.
@@ -214,6 +216,8 @@ Your theme preference persists for your current session.
 - **Namespace isolation** — clients can only read and write within their assigned namespace
 - **Bcrypt password hashing** — 12 rounds, never stored in plaintext
 - **Forced password change** — admin can flag accounts requiring a new password on next login
+- **Private chat history** — saved conversations are visible only to the person who had them, and are deleted after `CONVERSATION_RETENTION_DAYS` days (default 90)
+- **Approval gates** — an agent can never change something outside FacykeOS by itself; a person approves the exact action first
 
 ---
 
@@ -304,6 +308,16 @@ The card describes the agent's name, description, accepted input schema, output 
 
 ---
 
+## Connectors and Approvals (Administrators)
+
+Connectors let your agents use tools that live in other programs (a files server, Gmail, Slack, a CRM) through the Model Context Protocol (MCP). They are **off by default**. To use one, an administrator lists the trusted tools in `data/connectors.json`, names the namespaces (clients) that may use them, switches connectors on in `.env` (`MCP_CONNECTORS_ENABLED=true`), and adds the tool to the agent's YAML (`tools: [mcp_<server>_<tool>]`). Anything not listed is never offered to an agent, and another client's agents are refused.
+
+**Reading is automatic; changing something is not.** A tool listed as `"read"` runs when the agent asks. A tool listed as `"write"` (updating a contact, sending a message) needs `MCP_CONNECTOR_WRITES=true`, and even then an agent never runs it by itself. The request appears on the **Approvals** page (admin and operator only) with the exact input that would run. Approve runs it once, exactly as shown; Deny refuses it. Requests expire after `APPROVALS_TTL_H` hours (default 24), a client can have at most `APPROVALS_MAX_PENDING` open requests (default 25), and every step is in the audit log. Nobody is notified yet, so check the Approvals page.
+
+Setup and limits: `docs/CONNECTORS.md`. A short summary to share with customers: `docs/CONNECTORS_EXPLAINER.md`.
+
+---
+
 ## Webhook API (Developers)
 
 Trigger workflows from external systems without a JWT token.
@@ -321,7 +335,7 @@ curl -X POST http://localhost:5000/api/v1/workflows/morning-briefing/trigger \
   -d '{"context": {"namespace": "global", "topic": "AI news"}}'
 ```
 
-The `context` object is passed as input to the first pipeline step. The webhook endpoint is public (no JWT required) — authentication is via the `X-Webhook-Secret` header only.
+The `context` object is passed as input to the first pipeline step, with one exception: a webhook always runs in the workflow's own namespace, so a `namespace` in the body is ignored. The webhook endpoint is public (no JWT required) — authentication is via the `X-Webhook-Secret` header only. Limits: 64 KB body and 10 requests a minute. The secret is stored in the database, so treat the database and its backups as confidential; click **Disable** (or `POST .../webhook/disable`) to erase it, and enable again for a new one.
 
 **Step 3 — Verify execution**
 
@@ -391,8 +405,13 @@ curl http://localhost:5000/api/v1/memory \
 | GET | `/agents/runs` | List all runs (filterable by namespace/status) |
 | GET | `/agents/{name}/stream` | SSE streaming response (token-by-token) |
 | GET | `/agents/{name}/.well-known/agent.json` | A2A Agent Card |
-| GET | `/agents/{name}/conversations` | List multi-turn conversation sessions |
-| GET | `/agents/{name}/conversations/turns` | Get most recent turns for latest conversation (used for history restore on page refresh) |
+| GET | `/agents/{name}/conversations` | List your own saved conversations with this agent (`?namespace=`) |
+| GET | `/agents/{name}/conversations/turns` | Turns of your latest conversation (used to restore history on page refresh) |
+| DELETE | `/agents/{name}/conversations` | Delete your saved conversations with this agent in one namespace (`?namespace=`); audited |
+| GET | `/approvals` | Actions waiting for a person's approval (admin/operator; `?status=`) |
+| GET | `/approvals/{id}` | One request with the exact input that would run (admin/operator) |
+| POST | `/approvals/{id}/approve` | Run it once; body `{"input_hash": "<the hash you reviewed>"}` (admin/operator) |
+| POST | `/approvals/{id}/deny` | Refuse it (admin/operator) |
 | POST | `/agents/{name}/runs/{id}/cancel` | Cancel a pending/running run |
 | GET | `/outputs` | List outputs |
 | DELETE | `/outputs/bulk` | Bulk delete outputs |
@@ -407,6 +426,7 @@ curl http://localhost:5000/api/v1/memory \
 | POST | `/workflows/{name}/run` | Trigger workflow manually |
 | POST | `/workflows/{name}/trigger` | Webhook trigger (public, X-Webhook-Secret auth) |
 | POST | `/workflows/{name}/webhook/enable` | Enable webhook + generate secret |
+| POST | `/workflows/{name}/webhook/disable` | Disable webhook and erase the secret |
 | GET | `/system/status` | System health detail (auth required) |
 | GET | `/health` | Public health check (no auth) |
 

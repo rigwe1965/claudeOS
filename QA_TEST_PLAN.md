@@ -121,12 +121,12 @@
 ### 2.4 Multi-turn Conversation
 1. Send message: `My name is Test User`
 2. Send follow-up: `What is my name?`
-3. **Expected:** Agent recalls "Test User" from earlier in conversation
+3. **Expected:** Agent recalls "Test User" from earlier in conversation (the history is saved on the server, see 2.9)
 
 ### 2.5 Clear Conversation
-1. Click **Clear conversation** button
+1. Click the **Clear** button
 2. Send: `What is my name?`
-3. **Expected:** Agent does NOT recall "Test User" — fresh context
+3. **Expected:** Agent does NOT recall "Test User" — fresh context, and the saved history is deleted on the server (it does not come back after F5, see 2.11)
 4. **Expected:** Voice input widget also resets (microphone button returns to default state, no previous audio retained)
 
 ### 2.6 A2A Agent Card
@@ -142,6 +142,26 @@
 1. Click microphone button, speak a sentence, stop recording
 2. **Expected:** Text transcribed and placed in prompt field
 3. **If error:** "openai-whisper not installed" → acceptable, mark SKIP
+
+### 2.9 Chat history survives a refresh
+1. Send `Remember the word "kiwi"`, wait for the reply
+2. Press F5 (or sign out and back in)
+3. Open the same agent and namespace in **Chat**
+4. **Expected:** both messages are still there. Send `What word did I ask you to remember?` — the agent answers "kiwi"
+5. **Expected:** a chat that failed (stop the API mid-reply, or use an exhausted key) is NOT in the history after a refresh
+
+### 2.10 Chat history is private
+1. As user A (any role) send `private note A` to an agent in namespace X
+2. Sign in as user B in the same namespace X (or as an admin) and open the same agent
+3. **Expected:** B does not see "private note A", and admin/operator see only their own chats too
+4. As a client, change the namespace in the URL or request (`GET /api/v1/agents/<name>/conversations/turns?namespace=<other>`)
+5. **Expected:** you still get only your own namespace
+
+### 2.11 Clear and retention
+1. After 2.9, click **Clear**, then press F5
+2. **Expected:** the conversation is gone and stays gone (Admin → Audit Log shows `conversation_cleared`)
+3. Retention (admin): set `CONVERSATION_RETENTION_DAYS=1` in `.env`, restart, and in `data/claudeos.db` set `updated_at` of one `agent_conversations` row to a date 3 days ago (use a COPY of the database)
+4. **Expected:** after the next 03:15 run (or `python -c "from agents.executor import purge_old_conversations; print(purge_old_conversations())"`) that conversation and its turns are deleted; with `CONVERSATION_RETENTION_DAYS=0` nothing is deleted
 
 ---
 
@@ -235,6 +255,12 @@ Invoke-WebRequest -Uri "http://localhost:5000/api/v1/workflows/<workflow-name>/t
   -Body $body
 ```
 **Expected:** HTTP 200 response, run record created
+
+### 4.5a Webhook cannot choose the namespace
+1. Repeat the request above with the body `{"context": {"namespace": "some-other-client"}}`
+2. **Expected:** the run is created in the workflow's own namespace (see the run's context in Run History), not `some-other-client`
+3. Click **Disable**, then repeat the request
+4. **Expected:** HTTP 403 — the secret was erased
 
 ---
 
@@ -661,6 +687,9 @@ SECTION 2 — AGENTS
   2.6 A2A Agent Card           [ ]
   2.7 Run History              [ ]
   2.8 Voice Input              [SKIP if no whisper]
+  2.9 History survives refresh [ ]
+  2.10 History is private      [ ]
+  2.11 Clear and retention     [ ]
 
 SECTION 3 — MEMORY
   3.1 Add Entry                [ ]
@@ -676,6 +705,7 @@ SECTION 4 — WORKFLOWS
   4.3 Run History              [ ]
   4.4 Scheduler                [ ]
   4.5 Webhooks                 [ ]
+  4.5a Webhook namespace       [ ]
 
 SECTION 5 — PROJECTS
   5.1 Namespace List           [ ]
@@ -757,6 +787,12 @@ SECTION 15 — MODELS, SCORING & SEMANTIC SEARCH
   15.6 Activity log            [ ]
   15.7 Semantic search         [ ]
   15.8 Theme survives refresh  [ ]
+
+SECTION 16 — CONNECTORS & APPROVALS (only if enabled)
+  16.1 Off by default          [ ]
+  16.2 A read tool runs        [ ]
+  16.3 Other namespace refused [ ]
+  16.4 A write waits           [ ]
 ```
 
 ---
@@ -852,6 +888,35 @@ curl -s -H "Authorization: Bearer <token>" http://127.0.0.1:5000/api/v1/system/m
 ### 15.8 Theme survives refresh
 1. Switch to light mode, open **Usage** (as a client), press F5
 2. **Expected:** stays in light mode on the same page; no `UnboundLocalError`; URL contains `theme=light`
+
+---
+
+## SECTION 16 — CONNECTORS & APPROVALS (only if you enable connectors)
+
+**Prerequisite:** `pip install "mcp>=1,<2"`, a `data/connectors.json` with one server you trust (see `docs/CONNECTORS.md`), `MCP_CONNECTORS_ENABLED=true` in `.env`, API restarted. Use a throwaway namespace and a test folder.
+
+### 16.1 Off by default
+1. With `MCP_CONNECTORS_ENABLED` unset, run `python scripts/check_connectors.py`
+2. **Expected:** it says connectors are off; no agent is offered an `mcp_` tool
+
+### 16.2 A read tool runs
+1. Enable connectors, list one tool as `"read"`, run `python scripts/check_connectors.py`
+2. **Expected:** the server starts once and the tool is listed as offered
+3. Name the tool in an agent's YAML `tools:` list (`mcp_<server>_<tool>`), restart, ask the agent to use it
+4. **Expected:** the agent answers from the tool's result
+
+### 16.3 Another namespace is refused
+1. Ask the same agent in a namespace that is NOT in the server's `namespaces` list
+2. **Expected:** "connector is not available in this namespace"; nothing runs
+
+### 16.4 A write waits for a person
+1. List a tool as `"write"` and set `MCP_CONNECTOR_WRITES=true`; ask the agent to use it
+2. **Expected:** the agent says it is waiting for approval; the action has NOT run
+3. Sign in as admin or operator → **Approvals**
+4. **Expected:** the request shows the agent, the tool and the exact input
+5. Click **Approve**
+6. **Expected:** the action runs once; the status becomes executed; clicking again does nothing more
+7. Repeat with **Deny**: the action never runs. Sign in as client or viewer: there is no Approvals page and `GET /api/v1/approvals` is refused
 
 ---
 
