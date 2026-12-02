@@ -27,4 +27,4 @@ Write-Host "Add to Claude Desktop config:" -ForegroundColor Cyan
 Write-Host '  "mcpServers": { "claudeos": { "url": "http://localhost:' + $MCP_PORT + '/mcp" } }' -ForegroundColor White
 Write-Host ""
 
-python -m mcp.server
+python -m claudeos_mcp.server

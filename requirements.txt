@@ -52,7 +52,7 @@ bcrypt==4.2.0
 
 # Phase 12.2: MCP Tool Server
 # Install separately if MCP server desired:
-# mcp>=1.0.0
+# mcp>=1,<2   (v2 renamed FastMCP; the server and connectors are written for v1)
 # uvicorn>=0.30.0
 
 # Phase 13.3: Live charts

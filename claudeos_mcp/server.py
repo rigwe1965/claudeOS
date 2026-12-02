@@ -9,7 +9,7 @@ Memory search → one MCP Resource.
 
 Transport: HTTP (streamable) on port MCP_PORT (default 5100).
 
-Start: python -m mcp.server  (or via scripts/start_mcp.ps1)
+Start: python -m claudeos_mcp.server  (or via scripts/start_mcp.ps1)
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def build_server():
         from mcp.server.fastmcp import FastMCP
     except ImportError:
         raise ImportError(
-            "mcp package not installed. Run: pip install mcp"
+            "mcp package not installed. Run: pip install \"mcp>=1,<2\""
         )
 
     mcp = FastMCP(

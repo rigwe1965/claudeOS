@@ -41,7 +41,7 @@ FacykeOS/
 │   ├── definitions/          ← 7 YAML workflow pipelines
 │   ├── pipeline.py           ← Step executor
 │   └── scheduler.py          ← APScheduler cron jobs
-├── mcp/server.py             ← MCP Tool Server (port 5100, optional)
+├── claudeos_mcp/server.py             ← MCP Tool Server (port 5100, optional)
 ├── scripts/
 │   ├── migrate.py            ← Runs all 24 DB migrations
 │   ├── seed_agents.py        ← Loads agents from YAML
