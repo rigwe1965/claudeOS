@@ -23,3 +23,9 @@ The code in this repository: the Flask API, the Streamlit dashboard, the memory 
 ## Supported versions
 
 Only the latest release and `main` receive fixes.
+
+## Accepted dependency advisories
+
+| Advisory | Package | Why it does not apply | Re-check |
+|---|---|---|---|
+| PYSEC-2026-3813 (CVE-2026-45830), PYSEC-2026-3814 (CVE-2026-45833), PYSEC-2026-3815 (CVE-2026-45831) | `chromadb` 0.5.5 | All three concern chroma running as a **server** (tenant authorization, `SimpleRBACAuthorizationProvider`, `trust_remote_code` through its REST API). FacykeOS uses only the embedded `PersistentClient` (`memory/vector_store.py`), with no chroma server, tenants or chroma logins. No fixed release exists: all three list versions up to 1.5.9, the newest. | Accepted 2026-12-02. Re-check with `pip-audit` when chromadb publishes a fix. **Re-open them if chroma is ever run as a separate server.** |
