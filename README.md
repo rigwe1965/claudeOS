@@ -173,18 +173,18 @@ An APScheduler job runs every 4 hours: clusters semantically similar entries per
 ### Phase 12 — Protocols
 
 **Webhook-Triggered Workflows**
-Enable a per-workflow webhook URL from the Workflows → Webhooks tab. External systems POST to `POST /workflows/<name>/trigger` with `X-Webhook-Secret: <secret>` — no JWT required. Payload `context` dict is passed as workflow input.
+Enable a per-workflow webhook URL from the Workflows → Webhooks tab. External systems POST to `POST /workflows/<name>/trigger` with `X-Webhook-Secret: <secret>` — no JWT required. Payload `context` dict is passed as workflow input, except `namespace`: a webhook always runs in the workflow's own namespace, whatever the body says. Limits: 64 KB body, 10 requests a minute.
 
 **MCP Tool Server**
 All 12 FacykeOS agents are exposed as MCP (Model Context Protocol) tools at `http://localhost:5100/mcp`. Any MCP-compatible client (Claude Desktop, Cursor, custom agents) can call your agents as first-class tools.
 
 **A2A Agent Cards**
-Each agent exposes a machine-readable capability card at `GET /agents/<name>/.well-known/agent.json` following the Agent-to-Agent (A2A) protocol. Cards include name, description, accepted input schema, and output schema for automatic tool discovery.
+Each agent exposes a machine-readable capability card at `GET /agents/<name>/.well-known/agent.json` (login required) following the Agent-to-Agent (A2A) protocol. Cards include name, description, accepted input schema, and output schema for automatic tool discovery.
 
 ### Phase 13 — Multimodal
 
 **Multi-Turn Chat UI**
-The Agents page adds a Chat tab with full conversational history per agent per session. Supports:
+The Agents page adds a Chat tab with a full conversation per agent, saved on the server so it survives a page refresh. Supports:
 
 - Streaming responses (tokens render as they arrive)
 - Image/screenshot upload for visual analysis
@@ -192,6 +192,7 @@ The Agents page adds a Chat tab with full conversational history per agent per s
 - Eval score badges on each assistant response
 - Persistent error messages — stream errors survive page reruns and appear inline in chat history
 - Correct agent attribution on saved outputs — backend saves with registry-resolved agent name, not UI selectbox state
+- Saved chat history: when a streamed chat finishes, the question and the answer are saved in your own conversation with that agent (one per agent and namespace). It comes back after a page refresh or a new sign-in, and nobody else can see it, whatever their role. Images are not saved, each saved text is capped at 20,000 characters, and a chat that fails saves nothing. Saved chats older than `CONVERSATION_RETENTION_DAYS` (default 90; `0` keeps them until you clear them) are deleted every night at 03:15, and **Clear** deletes your saved chat with that agent in the selected namespace. Only the dashboard chat (the streaming endpoint) saves history; `POST /agents/<name>/run` does not.
 
 **Live Overview Dashboard**
 Overview now includes an auto-refresh toggle (every 8 seconds), an error alert strip (red banner when recent runs failed), a running-now indicator (yellow banner for in-flight agents), and eval score pills on each run entry (green ≥4.0, amber ≥2.5, red <2.5).
@@ -232,6 +233,14 @@ Three of FacykeOS's agents and workflows are packaged as standalone skills that 
 
 The dashboard's **Skills** page lists every skill installed on the machine the API runs on: your `~/.claude/skills` folder, the skills bundled with FacykeOS, the Claude Code plugin cache, and any folders in `SKILL_ROOTS`. For each skill it shows where it came from, a content fingerprint (SHA-256 over all its files, the same on Windows and Linux), whether it follows the [Agent Skills format](https://agentskills.io/specification), and a scan for common warning signs (download-and-run commands, hidden characters, wording aimed at the model, reaching for credential files, bundled programs, unrestricted shell access). An admin can **approve exactly what they read**; if the files change afterwards the skill shows as *changed since approved*. The scan uses simple text patterns: a clean result is not proof of safety, and nothing on the page runs a skill. Operators can read the page but not approve.
 
+## Connectors and approvals
+
+The MCP server above lets *other tools call FacykeOS agents*. **Connectors** work the other way round: your agents can call tools that live in other MCP servers (a files server, Gmail, Slack, a CRM) without a hand-built integration. They are **off by default** (`MCP_CONNECTORS_ENABLED=true` switches them on) and safe by construction: only the tools you list in `data/connectors.json` are usable, each server is tied to the namespaces that may use it, servers run with a minimal environment (your own API keys are never passed on), and results are length-capped and labelled as external data.
+
+Tools are read-only unless you also set `MCP_CONNECTOR_WRITES=true` and list a tool as `"write"`. Even then an agent never runs a write itself: the request waits on the dashboard's **Approvals** page (admin and operator) until a person approves exactly what they were shown. It then runs once, expires after `APPROVALS_TTL_H` hours (default 24), and every step is in the audit log.
+
+Setup, rules and limits: [docs/CONNECTORS.md](docs/CONNECTORS.md). A plain-language summary for customers: [docs/CONNECTORS_EXPLAINER.md](docs/CONNECTORS_EXPLAINER.md).
+
 ## API Reference
 
 | Method | Endpoint | Description |
@@ -242,9 +251,13 @@ The dashboard's **Skills** page lists every skill installed on the machine the A
 | `GET` | `/api/v1/memory/hybrid-search` | Hybrid BM25+vector search with RRF reranking |
 | `GET` | `/api/v1/agents` | List agents |
 | `POST` | `/api/v1/agents/{id}/run` | Run agent |
-| `GET` | `/api/v1/agents/{name}/stream` | SSE streaming response (token-by-token) |
+| `GET/POST` | `/api/v1/agents/{name}/stream` | SSE streaming response (token-by-token); POST also takes images. A finished chat is saved to your conversation history |
+| `GET` | `/api/v1/agents/{name}/conversations` | Your own saved conversations with this agent (`?namespace=`) |
+| `GET` | `/api/v1/agents/{name}/conversations/turns` | The turns of your latest conversation (what the dashboard restores after a refresh) |
+| `DELETE` | `/api/v1/agents/{name}/conversations` | Delete your saved conversations with this agent in one namespace (`?namespace=`); audited |
 | `GET` | `/api/v1/agents/{name}/.well-known/agent.json` | A2A Agent Card |
-| `POST` | `/api/v1/agents/{name}/webhook/enable` | Enable webhook for agent |
+| `POST` | `/api/v1/workflows/{name}/webhook/enable` | Enable the webhook and generate its secret (admin/operator) |
+| `POST` | `/api/v1/workflows/{name}/webhook/disable` | Switch the webhook off and erase the secret (admin/operator) |
 | `GET` | `/api/v1/workflows` | List workflows |
 | `POST` | `/api/v1/workflows/{name}/trigger` | Webhook trigger (public, X-Webhook-Secret auth) |
 | `GET` | `/api/v1/outputs` | List outputs |
@@ -255,6 +268,10 @@ The dashboard's **Skills** page lists every skill installed on the machine the A
 | `GET` | `/api/v1/tickets/stats` | Ticket counts by status/priority |
 | `GET` | `/api/v1/sync/status` | Sync status |
 | `POST` | `/api/v1/sync/push` | Push to Supabase |
+| `GET` | `/api/v1/approvals` | Actions agents asked to run through a connector, waiting for a person (admin/operator; `?status=`) |
+| `GET` | `/api/v1/approvals/{id}` | One request, with the exact input that would run (admin/operator) |
+| `POST` | `/api/v1/approvals/{id}/approve` | Run the stored action once; send the `input_hash` you reviewed (admin/operator) |
+| `POST` | `/api/v1/approvals/{id}/deny` | Refuse it (admin/operator) |
 | `GET` | `/api/v1/skills` | Installed skills with fingerprint, format check, scan and approval status (admin/operator) |
 | `GET` | `/api/v1/skills/{id}` | One skill: files, hashes and its SKILL.md text (admin/operator) |
 | `POST/DELETE` | `/api/v1/skills/{id}/approve` | Approve the exact content you reviewed / take the approval back (admin) |

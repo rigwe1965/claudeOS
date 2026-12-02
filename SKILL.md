@@ -314,6 +314,10 @@ ALLOWED_ORIGINS=http://localhost:8501
 
 STREAMLIT_PORT=8501
 
+# Saved chats are private to each person and deleted after this many days (0 = keep until the person clicks Clear).
+# Tell the client this is set, and that chat text is stored in the database and its backups.
+CONVERSATION_RETENTION_DAYS=90
+
 # Cloud Sync (optional — fill in to activate)
 SUPABASE_URL=
 SUPABASE_ANON_KEY=
@@ -662,7 +666,7 @@ Every deployment built by this skill includes all of the following. Nothing is c
 
 ### Dashboard Pages
 - Overview — live activity feed, KPIs, quick dispatch, eval score pills, auto-refresh toggle, error/running alerts
-- Agents — 3-tab UI: Chat (streaming, images, voice, multi-turn, clear conversation resets voice widget), Catalog, Run History
+- Agents — 3-tab UI: Chat (streaming, images, voice, multi-turn, saved private history that survives a refresh, Clear deletes it and resets the voice widget), Catalog, Run History
 - Memory — FTS search, semantic search, hybrid BM25+vector, write/edit/delete, bulk ops
 - Workflows — manage, trigger, schedule, webhook setup
 - Projects — client vault, namespaces, project management, context file upload

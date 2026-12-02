@@ -19,6 +19,8 @@ The code in this repository: the Flask API, the Streamlit dashboard, the memory 
 - Set your own `CLAUDEOS_SECRET_KEY` (a long random value) and your own `ANTHROPIC_API_KEY` in `.env`. Never commit `.env`.
 - Run the API behind HTTPS if it is reachable from outside your machine.
 - The standalone skills send nothing anywhere except the web searches and page fetches you can see in the session.
+- **What is stored.** The database holds each run's prompt and output and, since the saved chat history, the text of each person's chats (private to them, deleted after `CONVERSATION_RETENTION_DAYS` days, default 90, or when they click Clear). Webhook secrets are stored in plain text in the `workflows` table. Treat the database file and its backups as confidential.
+- **Connectors are off by default.** Switch them on only for servers you trust and keep the allow-list short; an agent's write through a connector always waits for a person's approval. See `docs/CONNECTORS.md`.
 
 ## Supported versions
 

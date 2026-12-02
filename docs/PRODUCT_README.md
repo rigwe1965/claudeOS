@@ -108,6 +108,17 @@ Open `http://localhost:8501` — login with your admin credentials.
 
 | Change | Detail |
 |--------|--------|
+| Chat history is really saved | A finished chat is saved to your own conversation and restored after a refresh or sign-in. It is private to you. Deleted after `CONVERSATION_RETENTION_DAYS` days (default 90, `0` = keep); **Clear** deletes it on the server |
+| Connectors | Agents can use tools from external MCP servers (files, Gmail, Slack, a CRM). Off by default, allow-listed per namespace, read-only unless you turn writes on. See `docs/CONNECTORS.md` |
+| Approval gates | An agent's write through a connector waits on the **Approvals** page until an admin or operator approves exactly what it would do |
+| Webhook isolation fix | A webhook now always runs in its own workflow's namespace; a `namespace` sent in the body is ignored |
+| Skills page | Lists installed skills with a fingerprint, a format check and a warning-sign scan; an admin can approve exactly what they read |
+| Renamed FacykeOS | The product is shown as FacykeOS everywhere a person sees it (internal names such as `CLAUDEOS_*` settings and `claudeos.db` are unchanged) |
+
+### Earlier in this release
+
+| Change | Detail |
+|--------|--------|
 | Choose your model in `.env` | `CLAUDE_MODEL` (agents) and `CLAUDE_FAST_MODEL` (quality scoring, memory clean-up) apply to the next run — no restart. Defaults: Sonnet 5.5 and Haiku 5.5 |
 | Accurate cost estimates | Costs now use the active model's real price (Sonnet 5.5: $2 in / $10 out per million tokens) — previous versions overstated cost by 50%. Override with `CLAUDE_PRICE_IN_PER_MTOK` / `CLAUDE_PRICE_OUT_PER_MTOK` |
 | Quality scores work | The quality judge no longer fails on newer models, so the Usage and Observability quality figures fill in (about half of runs are sampled) |
@@ -118,7 +129,7 @@ Open `http://localhost:8501` — login with your admin credentials.
 
 | Change | Detail |
 |--------|--------|
-| Chat history restored on refresh | Conversation turns now reload from the database on every page load — no more lost chat history |
+| Chat history restored on refresh | The page asked the server for your last conversation on every load. (In 17.3 nothing saved one, so it was always empty; it is saved from the release above.) |
 | Agent descriptions in dropdown | Chat selectbox shows category + description per agent — pick the right specialist at a glance |
 | Context degraded warning | Live caption under any response where memory retrieval timed out — transparent about quality |
 | Actionable Pulse Score alerts | Usage page alerts now include **Go →** buttons that navigate directly to Agents, Tickets, Memory, or Workflows |
@@ -195,6 +206,9 @@ Open `http://localhost:8501` — login with your admin credentials.
 - Rate limiting: 30/min agent run, 20/min stream, 10/min webhook
 - Security headers: X-Frame-Options, X-Content-Type-Options, X-XSS-Protection, CSP, HSTS (production)
 - MCP server localhost-only (no unauthenticated external access)
+- Connectors off by default; allow-listed tools only, per namespace; writes always wait for a person's approval
+- Saved chats are private to their owner and expire after `CONVERSATION_RETENTION_DAYS` days (default 90)
+- Webhooks run in their own workflow's namespace only
 - Role-gated destructive operations (admin/operator required for delete, webhook, scheduler)
 - Full audit log
 
@@ -237,6 +251,14 @@ ALLOWED_ORIGINS=http://localhost:8501
 
 # Scheduler timezone (default: Europe/Berlin)
 SCHEDULER_TIMEZONE=Europe/Berlin
+
+# Saved chats: delete conversations not used for this many days (default 90, 0 = keep until cleared)
+# CONVERSATION_RETENTION_DAYS=90
+
+# Optional — Connectors and approval gates (off by default; see docs/CONNECTORS.md)
+# MCP_CONNECTORS_ENABLED=false
+# MCP_CONNECTOR_WRITES=false
+# APPROVALS_TTL_H=24
 
 # Optional — Email notifications
 SMTP_HOST=smtp.gmail.com
