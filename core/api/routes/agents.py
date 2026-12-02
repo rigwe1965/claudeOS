@@ -56,7 +56,7 @@ def get_agent(agent_id: str):
 def agent_card(agent_name: str):
     """A2A Agent Card — Phase 12.3.
     Returns a machine-readable Agent Card per the Agent-to-Agent protocol spec.
-    External orchestrators can discover and delegate to ClaudeOS agents via this endpoint.
+    External orchestrators can discover and delegate to FacykeOS agents via this endpoint.
     """
     agent = registry.get_by_name(agent_name)
     if not agent:

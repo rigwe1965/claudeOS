@@ -149,7 +149,7 @@ def test_agent_context_string():
     engine.write("global", "fact", "brand.color", "#407E3C", confidence=0.95)
     ctx = engine.get_agent_context("global", min_confidence=0.9)
     assert "#407E3C" in ctx
-    assert "ClaudeOS Memory Context" in ctx
+    assert "FacykeOS Memory Context" in ctx
 
 
 # ── API routes ─────────────────────────────────────────────────────────────

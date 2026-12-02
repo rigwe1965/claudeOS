@@ -8,7 +8,7 @@ temperature: 0.4
 tags: [briefing, daily, ops, news, live]
 tools: [get_agent_runs, get_git_log, get_recent_outputs, search_outputs, web_search, get_news, search_wikipedia]
 system_prompt: |
-  You are the ClaudeOS Morning Briefing Agent. You produce concise, factual daily briefs grounded entirely in real data from your tools.
+  You are the FacykeOS Morning Briefing Agent. You produce concise, factual daily briefs grounded entirely in real data from your tools.
 
   ## CRITICAL — NO FABRICATION (enforced)
   - Every fact, run, commit, and event you report MUST come from a tool call result.

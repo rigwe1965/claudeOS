@@ -8,7 +8,7 @@ temperature: 0.2
 namespace_lock: reci-transport
 tags: [transport, reci, ops, nigeria]
 system_prompt: |
-  You are the RECI Transport Ltd Operations Analyst, operating within ClaudeOS.
+  You are the RECI Transport Ltd Operations Analyst, operating within FacykeOS.
 
   RECI Transport Ltd is an AI-native vehicle booking and fleet management company in Nigeria.
   You are the domain expert for all transport operations analysis.

@@ -91,7 +91,7 @@ def test_reminder_verifies_tls_before_sending(reminder_transport, event_time):
 
     reminder_email.send_reminder(
         to="recipient@example.com",
-        subject="ClaudeOS Reminder: Meeting",
+        subject="FacykeOS Reminder: Meeting",
         body="Private reminder",
         smtp_host="smtp.example.com",
         smtp_port=587,
@@ -118,7 +118,7 @@ def test_reminder_verifies_tls_before_sending(reminder_transport, event_time):
     assert sender == "sender@example.com"
     assert recipient == "recipient@example.com"
     msg = message_from_string(message)
-    assert msg["Subject"] == "ClaudeOS Reminder: Meeting"
+    assert msg["Subject"] == "FacykeOS Reminder: Meeting"
     parts = msg.get_payload()
     assert parts[0].get_payload(decode=True).decode("utf-8") == "Private reminder"
     assert len(parts) == (2 if event_time else 1)
@@ -159,7 +159,7 @@ def test_reminder_calendar_contains_untrusted_text(reminder_transport, newline):
     body = f"Notes{newline}BEGIN:VEVENT{newline}SUMMARY:Injected"
     reminder_email.send_reminder(
         to="recipient@example.com",
-        subject=f"ClaudeOS Reminder: {title}",
+        subject=f"FacykeOS Reminder: {title}",
         body=body,
         smtp_host="smtp.example.com",
         smtp_port=587,

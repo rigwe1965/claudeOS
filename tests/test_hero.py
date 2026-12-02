@@ -4,7 +4,7 @@ import pytest
 from dashboard.components import brand
 
 
-@pytest.mark.parametrize("title", ["ClaudeOS", ""])
+@pytest.mark.parametrize("title", ["FacykeOS", ""])
 def test_hero_html_has_no_blank_lines(monkeypatch, title):
     out = []
     monkeypatch.setattr(brand.st, "markdown", lambda html, **kw: out.append(html))

@@ -1,4 +1,4 @@
-"""SMTP email sender for ClaudeOS notifications."""
+"""SMTP email sender for FacykeOS notifications."""
 from __future__ import annotations
 
 import logging
@@ -83,7 +83,7 @@ def send_reminder(
     # Attach .ics if event_time provided
     if event_time:
         ics_content = _build_ics(
-            summary=subject.replace("ClaudeOS Reminder: ", ""),
+            summary=subject.replace("FacykeOS Reminder: ", ""),
             description=body,
             dtstart=event_time,
         )

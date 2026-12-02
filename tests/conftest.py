@@ -1,4 +1,4 @@
-"""Shared pytest fixtures for ClaudeOS test suite."""
+"""Shared pytest fixtures for FacykeOS test suite."""
 from __future__ import annotations
 
 import sys

@@ -14,7 +14,7 @@ load_dotenv(Path(__file__).parent.parent / ".env")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Create the first ClaudeOS admin user")
+    parser = argparse.ArgumentParser(description="Create the first FacykeOS admin user")
     parser.add_argument("--username", required=True, help="Admin username")
     parser.add_argument("--password", required=True, help="Admin password (min 10 chars, upper+lower+digit)")
     args = parser.parse_args()

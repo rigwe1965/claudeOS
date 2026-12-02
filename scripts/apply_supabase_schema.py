@@ -1,4 +1,4 @@
-"""Apply ClaudeOS schema to Supabase via Management API.
+"""Apply FacykeOS schema to Supabase via Management API.
 
 Usage:
     python scripts/apply_supabase_schema.py

@@ -1,4 +1,4 @@
-"""Load all agent YAML definitions into the ClaudeOS DB."""
+"""Load all agent YAML definitions into the FacykeOS DB."""
 import sys
 from pathlib import Path
 

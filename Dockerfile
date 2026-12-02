@@ -1,4 +1,4 @@
-# FacykeOS / ClaudeOS container (Linux). One container runs the API (waitress, loopback) and the Streamlit dashboard (port 8501).
+# FacykeOS container (Linux). One container runs the API (waitress, loopback) and the Streamlit dashboard (port 8501).
 #   docker compose up -d --build        (see docs/DOCKER.md)
 # Semantic search needs sentence-transformers (PyTorch, ~2 GB). It is optional: build with --build-arg WITH_SEMANTIC=1 to include it.
 FROM python:3.12-slim

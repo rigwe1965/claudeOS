@@ -1,4 +1,4 @@
-# ClaudeOS Startup Script - Windows PowerShell
+# FacykeOS Startup Script - Windows PowerShell
 # Usage: .\scripts\start.ps1
 
 $ErrorActionPreference = "Stop"
@@ -6,7 +6,7 @@ $ROOT = Split-Path -Parent $PSScriptRoot
 
 Write-Host ""
 Write-Host "=====================================" -ForegroundColor Green
-Write-Host "  ClaudeOS v1.0.0 - Starting..." -ForegroundColor Green
+Write-Host "  FacykeOS v1.0.0 - Starting..." -ForegroundColor Green
 Write-Host "=====================================" -ForegroundColor Green
 Write-Host ""
 

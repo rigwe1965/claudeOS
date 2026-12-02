@@ -2184,7 +2184,7 @@ def sidebar_logo():
     {icon + " " if icon else ""}{_esc(company)}
   </div>
   <div style="font-size:0.62rem;color:{t['TEXT_MUTED']};margin-top:3px;">
-    Powered by <span style="color:{_esc(c2)};font-weight:700;">ClaudeOS</span>
+    Powered by <span style="color:{_esc(c2)};font-weight:700;">FacykeOS</span>
   </div>
 </div>
 """, unsafe_allow_html=True)

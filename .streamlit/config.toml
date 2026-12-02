@@ -1,5 +1,5 @@
 [theme]
-# Streamlit's own widgets before the dashboard CSS loads: the Facyke dark palette with ClaudeOS ochre (dashboard/components/brand.py THEMES).
+# Streamlit's own widgets before the dashboard CSS loads: the Facyke dark palette with FacykeOS ochre (dashboard/components/brand.py THEMES).
 base = "dark"
 primaryColor = "#E0B84F"
 backgroundColor = "#0B1222"

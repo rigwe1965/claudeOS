@@ -894,7 +894,7 @@ def _render_catalog_tab(agents: list, api_get, api_post):
     from dashboard.components.brand import _mix, get_theme, get_ns_brand
     tv = get_theme_vars()
 
-    # Brand-aware card colors — override ClaudeOS green SURFACE for namespace clients
+    # Brand-aware card colors — override FacykeOS green SURFACE for namespace clients
     _ns_brand = get_ns_brand()
     _brand_color = (_ns_brand.get("color") or "").strip()
     if _brand_color:
@@ -945,7 +945,7 @@ def _render_catalog_tab(agents: list, api_get, api_post):
                 break
             a = filtered[i + j]
             color = CATEGORY_COLORS.get(a["category"], _brand_color or PRIMARY)
-            # Replace ClaudeOS green category colors with brand primary when brand is set
+            # Replace FacykeOS green category colors with brand primary when brand is set
             if _brand_color and color in ("#8A6400", "#B8901F"):
                 color = _brand_color
             with col:

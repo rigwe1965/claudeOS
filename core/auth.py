@@ -255,7 +255,7 @@ def _notify_lockout(username: str) -> None:
             f"<p>Check the Admin Panel → Audit Log for details.</p>"
         )
         for email in admin_emails:
-            send_email(to=email, subject=f"[ClaudeOS] Account locked: {' '.join(username.split())}", body_html=body)
+            send_email(to=email, subject=f"[FacykeOS] Account locked: {' '.join(username.split())}", body_html=body)
     except Exception as e:
         logger.warning("Lockout notification failed: %s", e)
 

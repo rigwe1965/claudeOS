@@ -1,4 +1,4 @@
-"""ClaudeOS Control Center — Streamlit entry point."""
+"""FacykeOS Control Center — Streamlit entry point."""
 import sys
 import os
 import logging
@@ -14,7 +14,7 @@ import jwt as _jwt
 import streamlit as st
 
 st.set_page_config(
-    page_title="ClaudeOS",
+    page_title="FacykeOS",
     page_icon="C",
     layout="wide",
     initial_sidebar_state="auto",
@@ -160,7 +160,7 @@ if _role_now in ("client", "viewer") and _ns_now:
         except Exception:
             st.session_state["_ns_brand_loaded"] = True  # don't retry on failure
 elif _role_now in ("admin", "operator"):
-    # Admin sees ClaudeOS branding — clear any leftover ns_brand
+    # Admin sees FacykeOS branding — clear any leftover ns_brand
     st.session_state.pop("ns_brand", None)
     st.session_state.pop("_ns_brand_loaded", None)
 

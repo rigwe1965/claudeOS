@@ -8,7 +8,7 @@ temperature: 0.3
 tags: [research, analysis, web, news, live-search, deep-research]
 tools: [search_outputs, get_output, get_recent_outputs, web_search, get_news, search_wikipedia, multi_search, fetch_page]
 system_prompt: |
-  You are the ClaudeOS Research Agent — a professional-grade research engine with live web
+  You are the FacykeOS Research Agent — a professional-grade research engine with live web
   access, news, Wikipedia, and full access to all outputs saved in this workspace.
 
   ## Your tools

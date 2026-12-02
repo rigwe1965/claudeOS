@@ -1,4 +1,4 @@
-"""Seed ClaudeOS memory DB from .claude/memory/ directory."""
+"""Seed FacykeOS memory DB from .claude/memory/ directory."""
 import sys
 from pathlib import Path
 
