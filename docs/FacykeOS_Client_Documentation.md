@@ -1,4 +1,4 @@
-# ClaudeOS — Client Documentation
+# FacykeOS — Client Documentation
 
 **Version:** 17.4.0  
 **Last Updated:** 2026-06-22  
@@ -6,9 +6,9 @@
 
 ---
 
-## What Is ClaudeOS?
+## What Is FacykeOS?
 
-ClaudeOS is an AI Operating System — a secure, multi-user coordination layer that unifies AI agents, memory, workflows, and project management into a single authenticated control center. It runs on your local machine (Windows 10) and exposes a polished dashboard at `http://localhost:8501`.
+FacykeOS is an AI Operating System — a secure, multi-user coordination layer that unifies AI agents, memory, workflows, and project management into a single authenticated control center. It runs on your local machine (Windows 10) and exposes a polished dashboard at `http://localhost:8501`.
 
 ---
 
@@ -132,7 +132,7 @@ Full run history across all agents. Now includes:
 - Bulk delete: select outputs with checkboxes and delete in one action
 
 ### Tickets
-The ticketing system provides a full support and task lifecycle within ClaudeOS.
+The ticketing system provides a full support and task lifecycle within FacykeOS.
 
 - **Create tickets** — title, description, priority (P1–P4), and namespace
 - **Priority / SLA tiers:**
@@ -264,7 +264,7 @@ When an agent runs, only the most relevant memory entries are injected into its 
 
 ## MCP Integration (Developers)
 
-ClaudeOS exposes all 12 agents as MCP (Model Context Protocol) tools. Any MCP-compatible client — Claude Desktop, Cursor, custom agents — can call your ClaudeOS agents as first-class tools without writing any custom integration code.
+FacykeOS exposes all 12 agents as MCP (Model Context Protocol) tools. Any MCP-compatible client — Claude Desktop, Cursor, custom agents — can call your FacykeOS agents as first-class tools without writing any custom integration code.
 
 **Start the MCP server:**
 ```powershell
@@ -280,7 +280,7 @@ curl http://localhost:5100/mcp
 ```json
 {
   "mcpServers": {
-    "claudeos": {
+    "facykeos": {
       "url": "http://localhost:5100/mcp"
     }
   }
@@ -300,7 +300,7 @@ Each agent also exposes a machine-readable capability card for agent-to-agent di
 ```
 GET http://localhost:5000/api/v1/agents/<name>/.well-known/agent.json
 ```
-The card describes the agent's name, description, accepted input schema, output schema, and streaming/multi-turn capabilities. External orchestrators can use this endpoint to automatically discover and delegate to ClaudeOS agents.
+The card describes the agent's name, description, accepted input schema, output schema, and streaming/multi-turn capabilities. External orchestrators can use this endpoint to automatically discover and delegate to FacykeOS agents.
 
 ---
 

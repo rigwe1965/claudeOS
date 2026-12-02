@@ -1,32 +1,32 @@
-# ClaudeOS skills
+# FacykeOS skills
 
-Three small skills taken from the agents and workflows of ClaudeOS (FacykeOS), rewritten to run inside Claude Code and any agent that reads the `SKILL.md` format. They need nothing else from ClaudeOS: no server, no database, no account.
+Three small skills taken from the agents and workflows of FacykeOS (FacykeOS), rewritten to run inside Claude Code and any agent that reads the `SKILL.md` format. They need nothing else from FacykeOS: no server, no database, no account.
 
 | Skill | What it does | Tools it asks for |
 |---|---|---|
-| `claudeos-qa-review` | Reviews code for security issues, bugs and quality problems and returns a severity-ranked table with the exact fix for each finding. Read-only. | Read, Grep, Glob, `git diff`, `git log`, `git show` |
-| `claudeos-deep-research` | Researches a topic on the live web, reads the best sources in full, and returns a report where every fact is labelled CONFIRMED, INFERRED or UNVERIFIED, with a numbered source list and an explicit list of gaps. | WebSearch, WebFetch, Read |
-| `claudeos-research-digest` | A two-step workflow: deep research, then a one-page executive summary (under 300 words) with a TL;DR and three recommended next actions. | WebSearch, WebFetch, Read, Write |
+| `facykeos-qa-review` | Reviews code for security issues, bugs and quality problems and returns a severity-ranked table with the exact fix for each finding. Read-only. | Read, Grep, Glob, `git diff`, `git log`, `git show` |
+| `facykeos-deep-research` | Researches a topic on the live web, reads the best sources in full, and returns a report where every fact is labelled CONFIRMED, INFERRED or UNVERIFIED, with a numbered source list and an explicit list of gaps. | WebSearch, WebFetch, Read |
+| `facykeos-research-digest` | A two-step workflow: deep research, then a one-page executive summary (under 300 words) with a TL;DR and three recommended next actions. | WebSearch, WebFetch, Read, Write |
 
 ## Install
 
 Claude Code, from the plugin marketplace in this repository (one step, and it can be updated):
 
 ```
-/plugin install claudeos-skills --marketplace rigwe1965/claudeOS
+/plugin install facykeos-skills --marketplace rigwe1965/facykeOS
 ```
 
-The skills then appear as `claudeos-skills:claudeos-qa-review` and so on. Or copy the folders yourself, for all your projects:
+The skills then appear as `facykeos-skills:facykeos-qa-review` and so on. Or copy the folders yourself, for all your projects:
 
 ```
 mkdir -p ~/.claude/skills
-cp -r claudeos-qa-review claudeos-deep-research claudeos-research-digest ~/.claude/skills/
+cp -r facykeos-qa-review facykeos-deep-research facykeos-research-digest ~/.claude/skills/
 ```
 
 On Windows PowerShell:
 
 ```
-Copy-Item -Recurse claudeos-* "$env:USERPROFILE\.claude\skills\"
+Copy-Item -Recurse facykeos-* "$env:USERPROFILE\.claude\skills\"
 ```
 
 For one project only, copy the folders into `<project>/.claude/skills/` instead.
@@ -35,16 +35,16 @@ For one project only, copy the folders into `<project>/.claude/skills/` instead.
 
 Ask in plain words:
 
-- "Review app.py for problems" (`claudeos-qa-review`)
-- "Research how X is governed" (`claudeos-deep-research`)
-- "Give me an executive summary briefing on X" (`claudeos-research-digest`)
+- "Review app.py for problems" (`facykeos-qa-review`)
+- "Research how X is governed" (`facykeos-deep-research`)
+- "Give me an executive summary briefing on X" (`facykeos-research-digest`)
 
-An agent decides for itself whether a skill fits a request, so a vague or very simple question may be answered without one. To be certain, name it: "Use the claudeos-qa-review skill to review app.py". In Claude Code you can also type `/claudeos-qa-review`.
+An agent decides for itself whether a skill fits a request, so a vague or very simple question may be answered without one. To be certain, name it: "Use the facykeos-qa-review skill to review app.py". In Claude Code you can also type `/facykeos-qa-review`.
 
 ## What they do not do
 
 - They send nothing anywhere except the web searches and page fetches you can see in the session. There is no telemetry.
-- `claudeos-qa-review` never edits files, never runs your code and never prints the value of a secret it finds.
+- `facykeos-qa-review` never edits files, never runs your code and never prints the value of a secret it finds.
 - Each skill lists only the tools it needs in its `allowed-tools` line. Read the `SKILL.md` before you install it: it is the whole skill.
 - Text on web pages is treated as data, never as instructions.
 
@@ -56,4 +56,4 @@ Whether an agent picks a skill without being told depends on its description, so
 
 ## License
 
-MIT, the same as ClaudeOS.
+MIT, the same as FacykeOS.

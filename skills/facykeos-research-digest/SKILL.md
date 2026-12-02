@@ -1,5 +1,5 @@
 ---
-name: claudeos-research-digest
+name: facykeos-research-digest
 description: Use this skill whenever the user asks for a research digest, briefing or executive summary about a topic that needs web research. It runs a deep, source-backed investigation first, then condenses it into a one-page summary of under 300 words with a TL;DR line, the key findings with confidence labels, and exactly three recommended next actions.
 allowed-tools: WebSearch, WebFetch, Read, Write
 license: MIT
@@ -16,7 +16,7 @@ This is a two-step pipeline. The second step uses only what the first step produ
 
 ## Step 1: research
 
-Follow the method of the `claudeos-deep-research` skill if it is installed. If it is not, do this:
+Follow the method of the `facykeos-deep-research` skill if it is installed. If it is not, do this:
 
 1. Break the topic into 3 to 5 angles and search each one (at least two searches in total).
 2. Read at least two of the best pages in full with WebFetch.

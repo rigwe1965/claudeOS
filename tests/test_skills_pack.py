@@ -10,7 +10,7 @@ import pytest
 import yaml
 
 SKILLS = Path(__file__).resolve().parent.parent / "skills"
-NAMES = ["claudeos-qa-review", "claudeos-deep-research", "claudeos-research-digest"]
+NAMES = ["facykeos-qa-review", "facykeos-deep-research", "facykeos-research-digest"]
 # Tools that exist only inside the ClaudeOS runtime.
 CLAUDEOS_ONLY = ["get_recent_outputs", "search_outputs", "get_output", "multi_search", "search_wikipedia", "get_news", "fetch_page", "namespace"]
 
@@ -59,7 +59,7 @@ def test_no_secrets_no_emojis(name):
 
 
 def test_qa_review_cannot_change_anything():
-    tools = _frontmatter(_read("claudeos-qa-review"))["allowed-tools"]
+    tools = _frontmatter(_read("facykeos-qa-review"))["allowed-tools"]
     for forbidden in ("Write", "Edit", "WebFetch", "WebSearch"):
         assert forbidden not in tools, f"the read-only reviewer must not be given {forbidden}"
     assert "Bash(" in tools and "Bash(git diff" in tools, "shell access must be limited to named read-only git commands"
