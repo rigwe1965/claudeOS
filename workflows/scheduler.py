@@ -50,6 +50,7 @@ def init_scheduler() -> BackgroundScheduler:
         _register_reminder_job(_scheduler)
         _register_sync_job(_scheduler)
         _register_consolidation_job(_scheduler)
+        _register_conversation_purge_job(_scheduler)
         _register_backup_job(_scheduler)
         _register_cleanup_job(_scheduler)
         return _scheduler
@@ -250,6 +251,27 @@ def _run_consolidation_job() -> None:
         )
     except Exception as e:
         logger.error("Memory consolidation job error: %s", e)
+
+
+def _register_conversation_purge_job(sched: BackgroundScheduler) -> None:
+    """Delete saved chats older than CONVERSATION_RETENTION_DAYS — runs at 03:15 local time."""
+    sched.add_job(
+        _run_conversation_purge_job,
+        trigger=CronTrigger(hour=3, minute=15, timezone=_get_tz()),
+        id="claudeos_conversation_purge",
+        name="Saved chat retention",
+        replace_existing=True,
+    )
+
+
+def _run_conversation_purge_job() -> None:
+    try:
+        from agents.executor import purge_old_conversations
+        removed = purge_old_conversations()
+        if removed:
+            logger.info("Saved chat retention: %d old conversations deleted", removed)
+    except Exception as e:
+        logger.error("Saved chat retention job error: %s", e)
 
 
 def _register_backup_job(sched: BackgroundScheduler) -> None:

@@ -183,3 +183,93 @@ def test_stored_text_is_capped_and_a_storage_failure_never_breaks_the_chat(fresh
     with patch.object(executor, "get_or_create_conversation", side_effect=RuntimeError("disk full")):
         assert executor.record_exchange(AGENT, "global", "u1", "admin", "q", "a") is None
     assert executor.record_exchange(AGENT, "global", "u1", "admin", "q", "   ") is None       # nothing to store
+
+
+# ── Retention and clearing ────────────────────────────────────────────────────
+
+def _age(conversation_id, updated_at):
+    from core.database import get_db
+    with get_db() as conn:
+        conn.execute("UPDATE agent_conversations SET updated_at=? WHERE id=?", (updated_at, conversation_id))
+
+
+def _count(table="agent_conversations"):
+    from core.database import get_db
+    with get_db() as conn:
+        return conn.execute(f"SELECT COUNT(*) AS n FROM {table}").fetchone()["n"]
+
+
+def test_old_conversations_are_deleted_with_their_turns_and_recent_ones_stay(fresh_db):
+    from agents.executor import purge_old_conversations
+    old_sqlite = _store("global", "old-1", [("user", "a"), ("assistant", "b")])
+    old_iso = _store("global", "old-2", [("user", "c"), ("assistant", "d")])
+    recent = _store("global", "new-1", [("user", "e"), ("assistant", "f")])
+    _age(old_sqlite, "2026-01-01 00:00:00")                 # SQLite's own format
+    _age(old_iso, "2026-01-01T00:00:00.000000+00:00")       # Python's isoformat, as the app writes it
+    assert purge_old_conversations(30) == 2
+    assert _count() == 1 and _count("agent_conversation_turns") == 2
+    from agents.executor import get_conversation_turns
+    assert [t["content"] for t in get_conversation_turns(recent)] == ["e", "f"]
+
+
+def test_retention_zero_keeps_everything(fresh_db):
+    from agents.executor import purge_old_conversations
+    _age(_store("global", "ancient", [("user", "a")]), "2020-01-01 00:00:00")
+    assert purge_old_conversations(0) == 0
+    assert _count() == 1
+
+
+def test_the_setting_is_read_safely(fresh_db, monkeypatch):
+    from types import SimpleNamespace
+    from agents import executor
+    for raw, expected in ((90, 90), (0, 0), (-5, 0), ("x", 0), (None, 0), (999999, 3650)):
+        monkeypatch.setattr(executor, "get_settings", lambda raw=raw: SimpleNamespace(CONVERSATION_RETENTION_DAYS=raw))
+        assert executor.retention_days() == expected, raw
+
+
+def test_the_nightly_job_uses_the_setting(fresh_db, monkeypatch):
+    from types import SimpleNamespace
+    from agents import executor
+    from workflows import scheduler
+    _age(_store("global", "stale", [("user", "a")]), "2020-01-01 00:00:00")
+    monkeypatch.setattr(executor, "get_settings", lambda: SimpleNamespace(CONVERSATION_RETENTION_DAYS=0))
+    scheduler._run_conversation_purge_job()
+    assert _count() == 1                                    # 0 = keep
+    monkeypatch.setattr(executor, "get_settings", lambda: SimpleNamespace(CONVERSATION_RETENTION_DAYS=30))
+    scheduler._run_conversation_purge_job()
+    assert _count() == 0
+
+
+def test_clear_deletes_only_my_chats_with_that_agent_in_that_namespace(client, auth_headers):
+    _chat(client, auth_headers, "mine")
+    other = _login(client, "second-admin", "operator")
+    _chat(client, other, "theirs")
+    _store("acme", "mine-acme", [("user", "x")], "admin")
+    assert _count() == 3
+
+    resp = client.delete(f"/api/v1/agents/{AGENT}/conversations?namespace=global", headers=auth_headers)
+    assert resp.status_code == 200 and resp.json == {"deleted": 1}
+    assert _turns(client, auth_headers)["turns"] == []
+    assert [t["content"] for t in _turns(client, other)["turns"]] == ["theirs", "Hello world"]     # someone else's chat stays
+    assert _count() == 2                                                                              # and so does my acme one
+
+
+def test_clearing_is_audited_and_needs_a_login(client, auth_headers):
+    assert client.delete(f"/api/v1/agents/{AGENT}/conversations").status_code == 401
+    _chat(client, auth_headers, "to clear")
+    client.delete(f"/api/v1/agents/{AGENT}/conversations?namespace=global", headers=auth_headers)
+    from core.database import get_db
+    with get_db() as conn:
+        row = conn.execute("SELECT username, detail FROM auth_events WHERE event_type='conversation_cleared'").fetchone()
+    assert row["username"] == "admin" and '"conversations": 1' in row["detail"]
+
+
+def test_a_client_can_only_clear_its_own_namespace(client):
+    headers = _login(client, "acme-client", "client", "acme")
+    _store("acme", "a", [("user", "keep? no")], "acme-client")
+    _store("other", "b", [("user", "must stay")], "acme-client")       # same name, other namespace: not reachable by a client
+    client.delete(f"/api/v1/agents/{AGENT}/conversations?namespace=other", headers=headers)       # asks for "other", gets "acme"
+    from core.database import get_db
+    with get_db() as conn:
+        left = [r["namespace"] for r in conn.execute("SELECT namespace FROM agent_conversations").fetchall()]
+    assert left == ["other"]

@@ -423,6 +423,20 @@ def list_conversations(agent_name: str):
     return jsonify({"conversations": [dict(r) for r in rows], "count": len(rows)})
 
 
+@agents_bp.delete("/<agent_name>/conversations")
+@require_auth
+@limiter.limit("30 per minute")
+def clear_conversations(agent_name: str):
+    """Delete the caller's own saved conversations with this agent in one namespace (the dashboard's Clear button)."""
+    namespace = effective_namespace(request.args.get("namespace")) or "global"
+    from agents.executor import delete_user_conversations
+    from core.auth import audit_log
+    deleted = delete_user_conversations(agent_name, namespace, g.username)
+    audit_log("conversation_cleared", user_id=g.user_id, username=g.username, ip=request.remote_addr or "",
+              namespace=namespace, detail={"agent": agent_name, "conversations": deleted})
+    return jsonify({"deleted": deleted})
+
+
 @agents_bp.get("/<agent_name>/conversations/turns")
 @require_auth
 def get_latest_conversation_turns(agent_name: str):
