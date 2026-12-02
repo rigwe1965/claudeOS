@@ -902,7 +902,7 @@ curl -s -H "Authorization: Bearer <token>" http://127.0.0.1:5000/api/v1/system/m
 ### 16.2 A read tool runs
 1. Enable connectors, list one tool as `"read"`, run `python scripts/check_connectors.py`
 2. **Expected:** the server starts once and the tool is listed as offered
-3. Name the tool in an agent's YAML `tools:` list (`mcp_<server>_<tool>`), restart, ask the agent to use it
+3. Name the tool in an agent's YAML `tools:` list (`mcp_<server>_<tool>`), then load it into the database (`python scripts/seed_agents.py` on a COPY of the database: it rewrites every agent from its YAML) and ask the agent to use it. A restart alone does not load YAML changes; the agent would say it has no such tool
 4. **Expected:** the agent answers from the tool's result
 
 ### 16.3 Another namespace is refused
