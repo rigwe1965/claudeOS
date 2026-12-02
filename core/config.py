@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     SUPABASE_ACCESS_TOKEN: str = ""  # Personal access token for Management API
     SYNC_INTERVAL_MIN: int = 15  # auto-sync every N minutes (was read with getattr but never declared, so .env could not change it)
 
+    # Saved chat history: conversations not used for this many days are deleted every night. 0 keeps them until the person clears them.
+    CONVERSATION_RETENTION_DAYS: int = 90
+
     # Scheduler
     SCHEDULER_TIMEZONE: str = "Europe/Berlin"  # Set in .env to override (e.g. UTC, Africa/Lagos, America/New_York)
 

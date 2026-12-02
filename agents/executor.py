@@ -461,6 +461,37 @@ def record_exchange(
         return None
 
 
+def retention_days() -> int:
+    """CONVERSATION_RETENTION_DAYS from settings: 0 means keep until cleared; negative or junk counts as 0; at most 10 years."""
+    try:
+        return max(0, min(int(get_settings().CONVERSATION_RETENTION_DAYS), 3650))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _delete_conversations_where(conn, where: str, args: tuple) -> int:
+    ids = [r["id"] for r in conn.execute(f"SELECT id FROM agent_conversations WHERE {where}", args).fetchall()]
+    for conversation_id in ids:     # turns first, so this does not depend on foreign keys being switched on
+        conn.execute("DELETE FROM agent_conversation_turns WHERE conversation_id=?", (conversation_id,))
+        conn.execute("DELETE FROM agent_conversations WHERE id=?", (conversation_id,))
+    return len(ids)
+
+
+def purge_old_conversations(days: Optional[int] = None) -> int:
+    """Delete conversations last used more than `days` ago (default: the setting). Returns how many. 0 days = keep everything."""
+    days = retention_days() if days is None else max(0, int(days))
+    if days == 0:
+        return 0
+    with get_db() as conn:     # datetime() reads both stored formats (SQLite's own and Python's ISO form)
+        return _delete_conversations_where(conn, "datetime(updated_at) < datetime('now', ?)", (f"-{days} days",))
+
+
+def delete_user_conversations(agent_name: str, namespace: str, username: str) -> int:
+    """Delete one person's conversations with one agent in one namespace. Returns how many."""
+    with get_db() as conn:
+        return _delete_conversations_where(conn, "agent_name=? AND namespace=? AND username=?", (agent_name, namespace, username))
+
+
 def get_conversation_turns(conversation_id: str) -> list[dict]:
     """Return all turns for a conversation ordered by turn_index."""
     with get_db() as conn:

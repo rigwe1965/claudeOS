@@ -337,6 +337,9 @@ def _render_chat_tab(agents: list, api_get, api_post):
             st.session_state.pop(f"conv_{_ag}_{_ns}", None)
             st.session_state.pop(f"conv_id_{_ag}", None)
             st.session_state.pop("_last_audio_hash", None)
+            # The history is saved on the server now, so clearing only the page would bring it back on the next refresh.
+            if _ag and _ns:
+                api_post(f"/agents/{_ag}/conversations?namespace={_ns}", method="DELETE")
 
         c1, c2, c_model, c3 = st.columns([3, 3, 3, 1])
         with c1:
