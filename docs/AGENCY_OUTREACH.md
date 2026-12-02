@@ -42,7 +42,7 @@ Purpose: book 20-minute conversations. These are **research requests, not sales 
 > Hi [Name], a quick nudge in case this got buried. If it's not a good time or not relevant, no problem at all and I won't write again.
 
 ## 7. After the call: thank-you
-> Thanks for your time today, [Name]. What stood out for me: [one specific thing they said]. As promised, here is the repo: https://github.com/rigwe1965/claudeOS and a one-page overview (attached). If a trial on a real client would be useful, I'd set it up with you free for 3 months and ask only for short weekly feedback. Interested?
+> Thanks for your time today, [Name]. What stood out for me: [one specific thing they said]. As promised, here is the repo: https://github.com/rigwe1965/facykeOS and a one-page overview (attached). If a trial on a real client would be useful, I'd set it up with you free for 3 months and ask only for short weekly feedback. Interested?
 
 ## 8. Design-partner offer (only after a call that scored 7+ in the interview kit)
 > Based on what you described ([their pain, in their words]), I'd like to offer you a place as one of three design partners. You'd get free setup and support for 3 months on one real client, and direct influence on what I build next. I'd ask for a 20-minute feedback call each week and, if it works, a short testimonial. No exclusivity, and the code is MIT-licensed, so you keep it either way. Want to try it?

@@ -7,6 +7,7 @@ All notable changes to ClaudeOS / FacykeOS. Follows [Keep a Changelog](https://k
 ## [Unreleased]
 
 ### Changed
+- The GitHub repository is now `rigwe1965/facykeOS` (old links redirect). README clone steps and doc links point to it. The skills pack's install path (`rigwe1965/claudeOS`) is unchanged for now.
 - The product is now shown as **FacykeOS** everywhere a person sees it: dashboard title, sign-in, hero, Approvals page, e-mail subjects (`[FacykeOS] ...`, `FacykeOS Reminder: ...`), agent introductions, MCP server name, README and docs. Display name only: the repository, the folder, the `CLAUDEOS_*` settings, the `claudeos_mcp` package, the `claudeos.db` file name, the `claudeos-*` skill names in the skills pack and the history files (audits, this changelog) keep the old name.
 
 ### Added

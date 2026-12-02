@@ -44,4 +44,4 @@ The first 3 design partners get 3 months of Agency Partner free, plus setup help
 2. See a demo with sample data (never real client data).
 3. Optional: become a design partner and trial it on one real client.
 
-**Contact:** info@facyke.com · Source: https://github.com/rigwe1965/claudeOS
+**Contact:** info@facyke.com · Source: https://github.com/rigwe1965/facykeOS
