@@ -3,6 +3,7 @@
 Routes tool calls to the correct backend:
   - Web tools (web_search, get_news, search_wikipedia, multi_search, fetch_page)
   - System tools (search_outputs, get_output, get_recent_outputs)
+  - Connector tools from external MCP servers (mcp_<server>_<tool>), only when MCP_CONNECTORS_ENABLED is on
 """
 from __future__ import annotations
 
@@ -15,6 +16,8 @@ from core.tools.system_tools import (
     call_tool as _sys_call,
 )
 
+from core.tools import connectors as _connectors
+
 ALL_TOOL_DEFINITIONS = _WEB_DEFS + _SYS_DEFS
 _ALL_MAP = {t["name"]: t for t in ALL_TOOL_DEFINITIONS}
 _WEB_NAMES = {t["name"] for t in _WEB_DEFS}
@@ -23,7 +26,7 @@ _SYS_NAMES = {t["name"] for t in _SYS_DEFS}
 
 def get_definitions(tool_names: list[str]) -> list[dict]:
     """Return Claude API tool definitions for the given tool name list."""
-    return [_ALL_MAP[n] for n in tool_names if n in _ALL_MAP]
+    return [_ALL_MAP[n] for n in tool_names if n in _ALL_MAP] + _connectors.get_definitions(tool_names)
 
 
 def call_tool(name: str, tool_input: dict, namespace: str = "global") -> str:
@@ -32,4 +35,6 @@ def call_tool(name: str, tool_input: dict, namespace: str = "global") -> str:
         return _web_call(name, tool_input)
     if name in _SYS_NAMES:
         return _sys_call(name, tool_input, namespace)
+    if _connectors.is_connector_tool(name):
+        return _connectors.call_tool(name, tool_input, namespace)
     return f"Unknown tool: {name}"
