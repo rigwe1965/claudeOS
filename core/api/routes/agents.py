@@ -231,6 +231,9 @@ def stream_agent(agent_name: str):
         status="running",
     )
 
+    # Read now: the generator runs after the request context is gone for some servers.
+    _who = (getattr(g, "user_id", "") or "", getattr(g, "username", "") or "")
+
     def _generate():
         full_text = []
         start = _time.monotonic()
@@ -272,6 +275,9 @@ def stream_agent(agent_name: str):
                         )
                     _run_completed = True
                     _bg_pool.submit(_trigger_eval, run_id, prompt, _clean_text, chunk.get("mem_context", ""))
+                    from agents.executor import record_exchange
+                    record_exchange(agent.name, namespace, _who[0], _who[1], prompt, _clean_text,
+                                    tokens_in, tokens_out, duration_ms, run_id)
                     if save_output and _clean_text.strip():
                         from agents.executor import _save_output as _do_save
                         from datetime import datetime, timezone
@@ -406,12 +412,13 @@ def list_conversations(agent_name: str):
     limit = min(int(request.args.get("limit", 20)), 100)
     from core.database import get_db
     with get_db() as conn:
+        # Your own conversations only, whatever your role: a chat can hold things you would not show a colleague.
         rows = conn.execute(
             """SELECT id, session_id, namespace, username, created_at, updated_at
                FROM agent_conversations
-               WHERE agent_name=? AND namespace=?
+               WHERE agent_name=? AND namespace=? AND username=?
                ORDER BY updated_at DESC LIMIT ?""",
-            (agent_name, namespace or "global", limit),
+            (agent_name, namespace or "global", g.username, limit),
         ).fetchall()
     return jsonify({"conversations": [dict(r) for r in rows], "count": len(rows)})
 
@@ -430,9 +437,9 @@ def get_latest_conversation_turns(agent_name: str):
     with get_db() as conn:
         row = conn.execute(
             """SELECT id FROM agent_conversations
-               WHERE agent_name=? AND namespace=?
+               WHERE agent_name=? AND namespace=? AND username=?
                ORDER BY updated_at DESC LIMIT 1""",
-            (agent_name, namespace or "global"),
+            (agent_name, namespace or "global", g.username),
         ).fetchone()
     if not row:
         return jsonify({"turns": [], "conversation_id": None, "count": 0})

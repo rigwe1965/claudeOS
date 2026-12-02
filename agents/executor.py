@@ -422,6 +422,45 @@ def get_or_create_conversation(
         return conv_id
 
 
+MAX_STORED_TURN_CHARS = 20_000
+
+
+def record_exchange(
+    agent_name: str,
+    namespace: str,
+    user_id: str,
+    username: str,
+    prompt: str,
+    reply: str,
+    tokens_in: int = 0,
+    tokens_out: int = 0,
+    duration_ms: Optional[int] = None,
+    run_id: Optional[str] = None,
+) -> Optional[str]:
+    """Store one question and its answer in the caller's own conversation with this agent. Never raises.
+
+    The conversation is keyed on the signed-in user and the namespace, on the server: a caller cannot name, join or
+    guess another person's conversation. Images are not stored. Each stored text is capped at MAX_STORED_TURN_CHARS.
+    """
+    try:
+        if not (prompt or "").strip() or not (reply or "").strip():
+            return None
+        conversation_id = get_or_create_conversation(f"user:{user_id}:{namespace}", agent_name, namespace, username)
+        with get_db() as conn:
+            row = conn.execute(
+                "SELECT COALESCE(MAX(turn_index), -1) AS last FROM agent_conversation_turns WHERE conversation_id=?",
+                (conversation_id,),
+            ).fetchone()
+        next_index = int(row["last"]) + 1
+        save_conversation_turn(conversation_id, next_index, "user", prompt[:MAX_STORED_TURN_CHARS])
+        save_conversation_turn(conversation_id, next_index + 1, "assistant", reply[:MAX_STORED_TURN_CHARS],
+                               tokens_in, tokens_out, duration_ms, run_id)
+        return conversation_id
+    except Exception as exc:  # history must never break a chat
+        logger.warning("Could not store the conversation turn: %s", exc)
+        return None
+
+
 def get_conversation_turns(conversation_id: str) -> list[dict]:
     """Return all turns for a conversation ordered by turn_index."""
     with get_db() as conn:
