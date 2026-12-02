@@ -2192,7 +2192,7 @@ def sidebar_logo():
         st.sidebar.markdown(f"""
 <div style="padding:1rem 0.5rem;text-align:center;">
   <div style="font-size:1.5rem;font-weight:800;color:{t['LOGO1']};letter-spacing:-0.03em;font-family:'Schibsted Grotesk',sans-serif;">
-    Claude<span style="color:{t['LOGO2']};">OS</span>
+    Facyke<span style="color:{t['LOGO2']};">OS</span>
   </div>
   <div style="font-size:0.78rem;color:{t['TEXT_MUTED']};">AI operating system</div>
 </div>

@@ -146,7 +146,7 @@ def _render_slide() -> None:
             f'<span style="font-size:1.1rem;font-weight:800;color:{_p};">'
             f'{icon_ns + " " if icon_ns else ""}{company}</span>'
             f'<span style="font-size:0.65rem;color:{t["TEXT_MUTED"]};margin-left:8px;'
-            f'letter-spacing:1px;">POWERED BY CLAUDEOS</span>'
+            f'letter-spacing:1px;">POWERED BY FACYKEOS</span>'
             f'</div>',
             unsafe_allow_html=True,
         )
@@ -154,7 +154,7 @@ def _render_slide() -> None:
         st.markdown(
             f'<div style="text-align:center;padding:12px 0 4px;">'
             f'<span style="font-size:1.1rem;font-weight:800;color:{_p};letter-spacing:2px;">'
-            f'CLAUDE<span style="color:{_a};">OS</span></span>'
+            f'FACYKE<span style="color:{_a};">OS</span></span>'
             f'</div>',
             unsafe_allow_html=True,
         )

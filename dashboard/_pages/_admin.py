@@ -584,7 +584,7 @@ def _render_branding(api_get, api_post, ns_data=None):
             f'font-family:Schibsted Grotesk,sans-serif;letter-spacing:1px;">'
             f'{_html.escape(str(_icon))} {_html.escape(str(_name))}</div>'
             f'<div style="font-size:0.6rem;color:{_muted};letter-spacing:1px;margin-top:2px;">'
-            f'POWERED BY <span style="color:{_a};font-weight:700;">CLAUDEOS</span></div>'
+            f'POWERED BY <span style="color:{_a};font-weight:700;">FACYKEOS</span></div>'
             f'<div style="margin-top:8px;font-size:0.78rem;color:{_text_on_bg};">Sample text — readable on this background.</div>'
             f'<div style="margin-top:10px;">'
             f'<span style="background:{_c};color:#fff;border-radius:6px;'
