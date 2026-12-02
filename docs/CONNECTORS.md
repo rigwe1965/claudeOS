@@ -33,6 +33,7 @@ For a plain-language summary to give a customer, see [CONNECTORS_EXPLAINER.md](C
 4. Switch it on in `.env`: `MCP_CONNECTORS_ENABLED=true`.
 5. Check it: `python scripts/check_connectors.py` starts each server once and prints which tools would be offered. Then name
    the tools in the agent's YAML, for example `tools: [search_outputs, mcp_files_read_file]`.
+6. Load the change into the database. Agent YAML files are loaded into the database only by `python scripts/seed_agents.py` (and by Docker on its first start), not when the app restarts. On an existing install, editing the YAML changes nothing until the stored agent is updated, and the agent will say it has no such tool. `seed_agents.py` rewrites **every** agent from its YAML, so it also discards any changes made to agents in the dashboard: back up `data/claudeos.db` first.
 
 ## The rules (enforced in code, tested)
 
