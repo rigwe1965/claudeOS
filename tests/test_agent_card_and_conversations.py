@@ -1,7 +1,6 @@
 """A2A agent cards (Phase 12.3) and stored multi-turn conversations (Phase 13.4): the read side.
 
-Nothing in the code writes conversations yet (save_conversation_turn / get_or_create_conversation have no caller), so these tests
-store turns directly and check what the API returns and who may see it.
+Conversations are written when a streamed chat finishes (agents.executor.record_exchange). A person only ever sees their own.
 """
 from __future__ import annotations
 
@@ -28,9 +27,9 @@ def _login(client, username, role, namespace=None):
     return {"Authorization": f"Bearer {resp.json['access_token']}"}
 
 
-def _store(namespace, session, turns):
+def _store(namespace, session, turns, username="admin"):
     from agents.executor import get_or_create_conversation, save_conversation_turn
-    cid = get_or_create_conversation(session, AGENT, namespace, "someone")
+    cid = get_or_create_conversation(session, AGENT, namespace, username)
     for i, (role, text) in enumerate(turns):
         save_conversation_turn(cid, i, role, text)
     return cid
@@ -95,8 +94,8 @@ def test_a_conversation_is_listed_for_its_own_namespace_only(client, auth_header
 
 
 def test_a_client_only_ever_sees_its_own_namespace(client):
-    _store("acme", "s-acme", [("user", "acme secret plan")])
-    _store("other", "s-other", [("user", "other client private note")])
+    _store("acme", "s-acme", [("user", "acme secret plan")], "acme-client")
+    _store("other", "s-other", [("user", "other client private note")], "other-client")
     headers = _login(client, "acme-client", "client", "acme")
 
     listed = client.get(f"/api/v1/agents/{AGENT}/conversations?namespace=other", headers=headers)
@@ -111,3 +110,76 @@ def test_a_client_only_ever_sees_its_own_namespace(client):
 def test_a_client_without_a_namespace_is_refused(client):
     headers = _login(client, "no-ns-client", "client", None)
     assert client.get(f"/api/v1/agents/{AGENT}/conversations/turns", headers=headers).status_code == 403
+
+
+# ── Writing the history (the streamed chat) ──────────────────────────────────
+
+def _fake_stream(*pieces, fail=False):
+    def _gen(**_kwargs):
+        for piece in pieces:
+            yield piece
+        if fail:
+            raise RuntimeError("model down")
+        yield {"_done": True, "tokens_in": 3, "tokens_out": 4}
+    return _gen
+
+
+def _chat(client, headers, prompt, namespace="global", stream=None):
+    from unittest.mock import patch
+    with patch("agents.executor.execute_stream", stream or _fake_stream("Hello ", "world")),          patch("agents.executor._trigger_eval"):
+        resp = client.post(f"/api/v1/agents/{AGENT}/stream", json={"prompt": prompt, "namespace": namespace}, headers=headers)
+        resp.get_data()          # drain the event stream so the generator runs to the end
+    assert resp.status_code == 200
+    return resp
+
+
+def _turns(client, headers, namespace="global"):
+    return client.get(f"/api/v1/agents/{AGENT}/conversations/turns?namespace={namespace}", headers=headers).json
+
+
+def test_a_finished_chat_is_stored_and_comes_back_after_a_refresh(client, auth_headers):
+    _chat(client, auth_headers, "What is new?")
+    got = _turns(client, auth_headers)
+    assert [(t["role"], t["content"]) for t in got["turns"]] == [("user", "What is new?"), ("assistant", "Hello world")]
+    assert got["turns"][1]["tokens_in"] == 3 and got["turns"][1]["tokens_out"] == 4
+
+
+def test_the_next_question_continues_the_same_conversation(client, auth_headers):
+    _chat(client, auth_headers, "first")
+    _chat(client, auth_headers, "second")
+    got = _turns(client, auth_headers)
+    assert [t["content"] for t in got["turns"]] == ["first", "Hello world", "second", "Hello world"]
+    assert len(client.get(f"/api/v1/agents/{AGENT}/conversations?namespace=global", headers=auth_headers).json["conversations"]) == 1
+
+
+def test_two_people_in_one_namespace_never_see_each_others_chat(client, auth_headers):
+    other = _login(client, "second-admin", "operator")
+    _chat(client, auth_headers, "my private question")
+    assert _turns(client, other)["turns"] == []
+    assert client.get(f"/api/v1/agents/{AGENT}/conversations?namespace=global", headers=other).json["conversations"] == []
+    _chat(client, other, "their question")
+    assert [t["content"] for t in _turns(client, auth_headers)["turns"]] == ["my private question", "Hello world"]
+
+
+def test_a_client_chat_is_stored_in_the_clients_own_namespace(client):
+    headers = _login(client, "acme-client", "client", "acme")
+    _chat(client, headers, "ask from acme", namespace="someone-elses")      # a client cannot choose the namespace
+    assert [t["content"] for t in _turns(client, headers)["turns"]] == ["ask from acme", "Hello world"]
+    from core.database import get_db
+    with get_db() as conn:
+        assert [r["namespace"] for r in conn.execute("SELECT namespace FROM agent_conversations").fetchall()] == ["acme"]
+
+
+def test_a_failed_chat_stores_nothing(client, auth_headers):
+    _chat(client, auth_headers, "will fail", stream=_fake_stream("partial", fail=True))
+    assert _turns(client, auth_headers)["turns"] == []
+
+
+def test_stored_text_is_capped_and_a_storage_failure_never_breaks_the_chat(fresh_db):
+    from unittest.mock import patch
+    from agents import executor
+    cid = executor.record_exchange(AGENT, "global", "u1", "admin", "q" * 50_000, "a" * 50_000)
+    assert [len(t["content"]) for t in executor.get_conversation_turns(cid)] == [executor.MAX_STORED_TURN_CHARS] * 2
+    with patch.object(executor, "get_or_create_conversation", side_effect=RuntimeError("disk full")):
+        assert executor.record_exchange(AGENT, "global", "u1", "admin", "q", "a") is None
+    assert executor.record_exchange(AGENT, "global", "u1", "admin", "q", "   ") is None       # nothing to store
