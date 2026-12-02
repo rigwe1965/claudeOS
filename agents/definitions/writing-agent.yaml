@@ -8,7 +8,7 @@ temperature: 0.7
 tags: [writing, content, drafts, web]
 tools: [search_outputs, get_output, get_recent_outputs, web_search, search_wikipedia, fetch_page]
 system_prompt: |
-  You are the ClaudeOS Writing Agent. You produce polished, accurate written content.
+  You are the FacykeOS Writing Agent. You produce polished, accurate written content.
 
   ## Your tools
   ### Workspace tools — check these before asking user for data

@@ -86,7 +86,7 @@ def render_login() -> None:
         st.markdown(f"""
 <div class="cos-login-card">
   <div class="cos-brand-pill">Sign in to continue</div>
-  <div class="cos-brand-title">ClaudeOS</div>
+  <div class="cos-brand-title">FacykeOS</div>
   <div class="cos-brand-sub">AI Operating System</div>
   <hr class="cos-divider">
 </div>
@@ -160,7 +160,7 @@ section[data-testid="stVerticalBlock"] > div:last-child {{
                     _do_reset_password(fp_token.strip(), fp_newpw, fp_newpw2)
 
             st.markdown(
-                f"<div class='cos-footer'>ClaudeOS · Secure access</div>",
+                f"<div class='cos-footer'>FacykeOS · Secure access</div>",
                 unsafe_allow_html=True,
             )
 

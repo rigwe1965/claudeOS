@@ -1,6 +1,6 @@
 # Connectors: use external MCP servers from your agents
 
-ClaudeOS agents can call tools that live in other programs (a files server, Gmail, Slack, a CRM) through the Model Context
+FacykeOS agents can call tools that live in other programs (a files server, Gmail, Slack, a CRM) through the Model Context
 Protocol (MCP). You do not need a built-in catalogue: pick an existing MCP server, allow-list the few tools you trust, and
 say which client (namespace) may use it.
 
@@ -45,7 +45,7 @@ say which client (namespace) may use it.
 
 ## Writes and approvals
 
-To let an agent *change* something outside ClaudeOS (update a CRM contact, send a message, create a ticket), list that tool with
+To let an agent *change* something outside FacykeOS (update a CRM contact, send a message, create a ticket), list that tool with
 `"write"` and switch writes on in `.env`: `MCP_CONNECTOR_WRITES=true`.
 
 ```json
@@ -54,7 +54,7 @@ To let an agent *change* something outside ClaudeOS (update a CRM contact, send 
 
 What happens when an agent calls a write tool:
 
-1. **It does not run.** ClaudeOS stores the request and tells the agent "waiting for a person's approval" (the agent is told
+1. **It does not run.** FacykeOS stores the request and tells the agent "waiting for a person's approval" (the agent is told
    not to try another way).
 2. **A person decides.** Open the **Approvals** page (admin and operator only), or `GET /api/v1/approvals`. Each request shows
    the client, the agent, the tool and the exact input that would run.
@@ -75,7 +75,7 @@ decide requests; letting a client sign off its own actions is a possible later s
 - stdio servers only (programs you run locally), not remote HTTP servers.
 - Approvals are decided by an admin or operator, not by the client. Nobody is notified yet: check the Approvals page.
 - A server starts for each call: simple and isolated, slower than a kept-open connection.
-- ClaudeOS cannot judge whether a third-party MCP server is safe. Use servers you trust, pin their versions, and keep the
+- FacykeOS cannot judge whether a third-party MCP server is safe. Use servers you trust, pin their versions, and keep the
   allow-list short. Unvetted community servers have been a real source of attacks.
 
 ## Settings

@@ -1,4 +1,4 @@
-"""Approval routes: see what agents want to do outside ClaudeOS, and approve or deny it.
+"""Approval routes: see what agents want to do outside FacykeOS, and approve or deny it.
 
   GET  /api/v1/approvals                  admin, operator  list (?status=pending|executed|failed|denied|expired, ?namespace=)
   GET  /api/v1/approvals/<id>             admin, operator  one request, with the exact input

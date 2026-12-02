@@ -70,9 +70,9 @@ def run() -> int:
             # Parse event time for calendar invite
             event_time = _parse_dt(expires_at) if expires_at else None
 
-            subject = f"ClaudeOS Reminder: {action}"
+            subject = f"FacykeOS Reminder: {action}"
             body = (
-                f"ClaudeOS Reminder\n"
+                f"FacykeOS Reminder\n"
                 f"{'=' * 40}\n\n"
                 f"{confirmation}\n\n"
                 f"Namespace: {namespace}\n"

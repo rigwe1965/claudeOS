@@ -1,4 +1,4 @@
-# ClaudeOS Stop Script
+# FacykeOS Stop Script
 $FLASK_PORT = 5000
 $STREAMLIT_PORT = 8501
 $envFile = Join-Path (Split-Path -Parent $PSScriptRoot) ".env"
@@ -20,4 +20,4 @@ foreach ($port in @($FLASK_PORT, $STREAMLIT_PORT)) {
         }
     }
 }
-Write-Host "ClaudeOS stopped." -ForegroundColor Green
+Write-Host "FacykeOS stopped." -ForegroundColor Green

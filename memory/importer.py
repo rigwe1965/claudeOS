@@ -1,7 +1,7 @@
 """Import existing .claude/memory/*.md files into the memory engine.
 
 Parses YAML frontmatter + markdown body.
-Maps Claude Code memory types → ClaudeOS memory categories:
+Maps Claude Code memory types → FacykeOS memory categories:
     user     → preference
     feedback → preference
     project  → fact

@@ -152,7 +152,7 @@ def _source_label(root: dict, skill_dir: Path) -> str:
         if len(parts) >= 3:
             return f"plugin {parts[0]}/{parts[1]} {parts[2]}"
         return "plugin"
-    return {"user": "your skills folder", "bundled": "bundled with ClaudeOS"}.get(kind, f"custom folder {home_display(root['path'])}")
+    return {"user": "your skills folder", "bundled": "bundled with FacykeOS"}.get(kind, f"custom folder {home_display(root['path'])}")
 
 
 # ── Fingerprint ─────────────────────────────────────────────────────────────────

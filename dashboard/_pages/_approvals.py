@@ -1,4 +1,4 @@
-"""Approvals page: what agents want to do outside ClaudeOS, waiting for a person to say yes or no.
+"""Approvals page: what agents want to do outside FacykeOS, waiting for a person to say yes or no.
 
 Admin and operator only (the API enforces it; the nav hides the page from everyone else). Each request shows exactly what would
 run. Everything in a request (tool name, agent name, the input, the connector's answer) came from an agent or an outside server,
@@ -49,7 +49,7 @@ def _one(api_post, a: dict, can_decide: bool) -> None:
 
 def render(api_get, api_post, bulk_delete=None):
     st.title("Approvals")
-    st.caption("Actions that agents asked to take outside ClaudeOS. Nothing runs until you approve it, and an approved action runs "
+    st.caption("Actions that agents asked to take outside FacykeOS. Nothing runs until you approve it, and an approved action runs "
                "once, exactly as shown. Unanswered requests expire.")
     role = st.session_state.get("user_role", "viewer")
     if role not in ("admin", "operator"):

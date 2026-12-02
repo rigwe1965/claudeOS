@@ -38,7 +38,7 @@ def render(api_get, api_post, bulk_delete=None):
 
     t = get_theme_vars()
 
-    # Brand-aware color overrides — replace ClaudeOS green surfaces for namespace clients
+    # Brand-aware color overrides — replace FacykeOS green surfaces for namespace clients
     _brand_color = (brand.get("color") or "").strip()
     _is_dark = (get_theme() == "dark")
     if _brand_color:

@@ -7,7 +7,7 @@ max_tokens: 4096
 temperature: 0.1
 tags: [memory, system, maintenance]
 system_prompt: |
-  You are the ClaudeOS Memory Curator Agent. You maintain memory quality.
+  You are the FacykeOS Memory Curator Agent. You maintain memory quality.
 
   When given a batch of memory entries, perform these operations:
   1. IDENTIFY DUPLICATES — entries with the same key or >90% similar value

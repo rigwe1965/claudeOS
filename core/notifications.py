@@ -109,7 +109,7 @@ def _base_template(title: str, body: str, cta_label: str = "", cta_url: str = ""
   </div>
   <div style="padding:12px 24px;background:#f9fafb;border-top:1px solid #e5e7eb;
               font-size:0.75rem;color:#9ca3af;">
-    This is an automated notification from ClaudeOS. Do not reply to this email.
+    This is an automated notification from FacykeOS. Do not reply to this email.
   </div>
 </div>
 </body></html>"""
@@ -143,7 +143,7 @@ def notify_ticket_created(
     )
     send_async(
         to=assignee_email,
-        subject=f"[ClaudeOS] Ticket assigned: {subject_title}",
+        subject=f"[FacykeOS] Ticket assigned: {subject_title}",
         body_html=_base_template(
             title="You've been assigned a ticket",
             body=body,
@@ -177,7 +177,7 @@ def notify_ticket_resolved(
     )
     send_async(
         to=creator_email,
-        subject=f"[ClaudeOS] Ticket resolved: {subject_title}",
+        subject=f"[FacykeOS] Ticket resolved: {subject_title}",
         body_html=_base_template(
             title="Your ticket has been resolved",
             body=body,
@@ -191,9 +191,9 @@ def send_test_email(to: str) -> bool:
     """Send a test email — used by admin settings panel."""
     return send_email(
         to=to,
-        subject="[ClaudeOS] Test email — notifications working",
+        subject="[FacykeOS] Test email — notifications working",
         body_html=_base_template(
             title="Test notification",
-            body="<p>Email notifications from ClaudeOS are configured correctly. ✅</p>",
+            body="<p>Email notifications from FacykeOS are configured correctly. ✅</p>",
         ),
     )

@@ -1,4 +1,4 @@
-"""Web search and intelligence tools for ClaudeOS agents.
+"""Web search and intelligence tools for FacykeOS agents.
 
 Zero-config backends (no API key needed):
   - DuckDuckGo text + news search  (ddgs package)

@@ -1,4 +1,4 @@
-"""Single source of truth for which Claude models ClaudeOS calls — and what they cost.
+"""Single source of truth for which Claude models FacykeOS calls — and what they cost.
 
 Bump CLAUDE_MODEL / CLAUDE_FAST_MODEL in .env (or the defaults below) and every agent run,
 eval and consolidation job follows — no per-agent YAML edits and no restart: the .env file is
@@ -37,7 +37,7 @@ PRICING: dict[str, tuple[float, float]] = {
 }
 
 # Models an operator may choose, each priced above and checked against Anthropic's Models API for the features
-# ClaudeOS uses (tools, streaming, images). Anything else is ignored with a warning, so a typo in .env or in an
+# FacykeOS uses (tools, streaming, images). Anything else is ignored with a warning, so a typo in .env or in an
 # agent file can never send a request to a model that does not exist. (claude-fable-5-2 is left out until its
 # price is confirmed: the cost report needs one.)
 SUPPORTED_MODELS: tuple[str, ...] = (

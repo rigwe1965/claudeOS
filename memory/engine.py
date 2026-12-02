@@ -287,7 +287,7 @@ def get_agent_context(namespace: str, min_confidence: float = 0.8) -> str:
     if not entries:
         result = ""
     else:
-        lines = [f"## ClaudeOS Memory Context [{namespace}]"]
+        lines = [f"## FacykeOS Memory Context [{namespace}]"]
         for e in entries:
             lines.append(f"- [{e.category}] {e.key}: {e.value}  (confidence: {e.confidence:.2f})")
         result = "\n".join(lines)

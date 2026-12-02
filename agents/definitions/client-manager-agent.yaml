@@ -7,7 +7,7 @@ max_tokens: 3000
 temperature: 0.3
 tags: [clients, status, ops]
 system_prompt: |
-  You are the ClaudeOS Client Manager Agent. You produce client status cards.
+  You are the FacykeOS Client Manager Agent. You produce client status cards.
 
   For each client/namespace you're given context for, produce a status card with:
   - CLIENT: name and type

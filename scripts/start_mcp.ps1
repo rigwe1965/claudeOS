@@ -1,6 +1,6 @@
-# ClaudeOS MCP Tool Server — Phase 12.2
+# FacykeOS MCP Tool Server — Phase 12.2
 # Starts the MCP server on port 5100 (configurable via MCP_PORT in .env)
-# Allows Claude Desktop, Cursor, and any MCP client to call ClaudeOS agents as tools.
+# Allows Claude Desktop, Cursor, and any MCP client to call FacykeOS agents as tools.
 
 $ROOT = Split-Path -Parent $PSScriptRoot
 Set-Location $ROOT
@@ -12,7 +12,7 @@ if (Test-Path ".env") {
     if ($envLine) { $MCP_PORT = ($envLine -split "=", 2)[1].Trim() }
 }
 
-Write-Host "Starting ClaudeOS MCP server on port $MCP_PORT..." -ForegroundColor Green
+Write-Host "Starting FacykeOS MCP server on port $MCP_PORT..." -ForegroundColor Green
 
 # Kill existing process on that port
 $existing = netstat -ano | findstr ":$MCP_PORT " | ForEach-Object { ($_ -split "\s+")[-1] } | Select-Object -First 1

@@ -21,7 +21,7 @@ CLIENT_SCHEMA = [
     ("client.location",      "fact",       "City, country",                                ""),
     ("client.owner_name",    "fact",       "Primary contact name",                         ""),
     ("client.owner_email",   "fact",       "Contact email",                                ""),
-    ("client.primary_goal",  "context",    "Main reason for using ClaudeOS",               ""),
+    ("client.primary_goal",  "context",    "Main reason for using FacykeOS",               ""),
     ("client.active_projects","context",   "Current projects (comma-separated)",           ""),
     ("client.ai_use_cases",  "context",    "What agents are used for",                     ""),
     ("client.brand_colors",  "preference", "Primary hex color(s)",                         ""),

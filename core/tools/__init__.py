@@ -1,4 +1,4 @@
-"""Unified tool dispatcher for ClaudeOS agents.
+"""Unified tool dispatcher for FacykeOS agents.
 
 Routes tool calls to the correct backend:
   - Web tools (web_search, get_news, search_wikipedia, multi_search, fetch_page)

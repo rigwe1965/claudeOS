@@ -10,7 +10,7 @@ steps:
   - step_id: plan
     agent_name: meta-agent
     prompt_template: |
-      You are the ClaudeOS meta-agent. Orchestrate the following task:
+      You are the FacykeOS meta-agent. Orchestrate the following task:
 
       Task: {task}
       Namespace: {namespace}

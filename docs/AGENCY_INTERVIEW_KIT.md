@@ -4,7 +4,7 @@
 
 **Hypothesis to test:** "A self-hosted, white-label platform that keeps each client's AI agents and data separate, and produces a monthly proof-of-value report per client, is worth a recurring fee to agencies."
 
-**Stop rule:** if fewer than 3 of the first 12 interviewees show real pull (see scoring), pause new ClaudeOS features and revisit the direction.
+**Stop rule:** if fewer than 3 of the first 12 interviewees show real pull (see scoring), pause new FacykeOS features and revisit the direction.
 
 ## Who to talk to
 - Agencies or consultants that already deliver AI or automation for 3+ clients (chatbots, workflows, reporting, lead follow-up).

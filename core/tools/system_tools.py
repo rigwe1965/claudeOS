@@ -1,4 +1,4 @@
-"""System tools — give agents access to internal ClaudeOS data.
+"""System tools — give agents access to internal FacykeOS data.
 
 These tools let agents read outputs produced by other agents, search memory,
 and query workspace data. This enables cross-agent workflows where one agent's
@@ -122,7 +122,7 @@ TOOL_DEFINITIONS = [
     {
         "name": "get_git_log",
         "description": (
-            "Return recent git commits to the ClaudeOS codebase — what code changes "
+            "Return recent git commits to the FacykeOS codebase — what code changes "
             "were made, when, and by whom. Use this to answer 'what changed in the "
             "system', 'what was updated today', or 'what technical work was done'. "
             "Each entry shows the commit hash, message, author, and timestamp."

@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.svg">
-    <img src="assets/banner-light.svg" alt="ClaudeOS" width="100%"/>
+    <img src="assets/banner-light.svg" alt="FacykeOS" width="100%"/>
   </picture>
 </p>
 
@@ -88,7 +88,7 @@
 
 ```powershell
 git clone https://github.com/rigwe1965/claudeOS.git
-cd ClaudeOS
+cd FacykeOS
 pip install -r requirements.txt
 pip install rank-bm25 plotly
 ```
@@ -176,7 +176,7 @@ An APScheduler job runs every 4 hours: clusters semantically similar entries per
 Enable a per-workflow webhook URL from the Workflows → Webhooks tab. External systems POST to `POST /workflows/<name>/trigger` with `X-Webhook-Secret: <secret>` — no JWT required. Payload `context` dict is passed as workflow input.
 
 **MCP Tool Server**
-All 12 ClaudeOS agents are exposed as MCP (Model Context Protocol) tools at `http://localhost:5100/mcp`. Any MCP-compatible client (Claude Desktop, Cursor, custom agents) can call your agents as first-class tools.
+All 12 FacykeOS agents are exposed as MCP (Model Context Protocol) tools at `http://localhost:5100/mcp`. Any MCP-compatible client (Claude Desktop, Cursor, custom agents) can call your agents as first-class tools.
 
 **A2A Agent Cards**
 Each agent exposes a machine-readable capability card at `GET /agents/<name>/.well-known/agent.json` following the Agent-to-Agent (A2A) protocol. Cards include name, description, accepted input schema, and output schema for automatic tool discovery.
@@ -226,11 +226,11 @@ Note: first voice transcription downloads ~140 MB Whisper model automatically.
 
 ## Standalone skills
 
-Three of ClaudeOS's agents and workflows are packaged as standalone skills that run inside Claude Code and other agents that read `SKILL.md`, with no server or account needed: a read-only code review, deep web research with labelled evidence, and a research digest. See [`skills/`](skills/README.md) for what each one does, the tools it asks for and how to install it.
+Three of FacykeOS's agents and workflows are packaged as standalone skills that run inside Claude Code and other agents that read `SKILL.md`, with no server or account needed: a read-only code review, deep web research with labelled evidence, and a research digest. See [`skills/`](skills/README.md) for what each one does, the tools it asks for and how to install it.
 
 ### Skills page (admin/operator)
 
-The dashboard's **Skills** page lists every skill installed on the machine the API runs on: your `~/.claude/skills` folder, the skills bundled with ClaudeOS, the Claude Code plugin cache, and any folders in `SKILL_ROOTS`. For each skill it shows where it came from, a content fingerprint (SHA-256 over all its files, the same on Windows and Linux), whether it follows the [Agent Skills format](https://agentskills.io/specification), and a scan for common warning signs (download-and-run commands, hidden characters, wording aimed at the model, reaching for credential files, bundled programs, unrestricted shell access). An admin can **approve exactly what they read**; if the files change afterwards the skill shows as *changed since approved*. The scan uses simple text patterns: a clean result is not proof of safety, and nothing on the page runs a skill. Operators can read the page but not approve.
+The dashboard's **Skills** page lists every skill installed on the machine the API runs on: your `~/.claude/skills` folder, the skills bundled with FacykeOS, the Claude Code plugin cache, and any folders in `SKILL_ROOTS`. For each skill it shows where it came from, a content fingerprint (SHA-256 over all its files, the same on Windows and Linux), whether it follows the [Agent Skills format](https://agentskills.io/specification), and a scan for common warning signs (download-and-run commands, hidden characters, wording aimed at the model, reaching for credential files, bundled programs, unrestricted shell access). An admin can **approve exactly what they read**; if the files change afterwards the skill shows as *changed since approved*. The scan uses simple text patterns: a clean result is not proof of safety, and nothing on the page runs a skill. Operators can read the page but not approve.
 
 ## API Reference
 
@@ -317,7 +317,7 @@ Models are chosen in one place, `core/models.py`, and every agent run, eval and 
 
 ## Need it set up for your business?
 
-[Book a call](https://cal.com/romanus-ikechukwu-igwe-nvk1n5/facyke-demo) to talk about running ClaudeOS (FacykeOS) for your team.
+[Book a call](https://cal.com/romanus-ikechukwu-igwe-nvk1n5/facyke-demo) to talk about running FacykeOS for your team.
 
 ## Brand
 

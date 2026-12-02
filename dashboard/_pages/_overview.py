@@ -149,7 +149,7 @@ def render(api_get, api_post, bulk_delete=None):
     is_admin  = role in ("admin", "operator")
 
     ns_brand = get_ns_brand()
-    hero_title = (ns_brand.get("company_name") or "ClaudeOS") if is_scoped and ns_brand else "ClaudeOS"
+    hero_title = (ns_brand.get("company_name") or "FacykeOS") if is_scoped and ns_brand else "FacykeOS"
     aurora_hero(
         title=hero_title,
         subtitle="AI Operating System — coordination layer for all agents, memory, and workflows.",

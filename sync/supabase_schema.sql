@@ -1,5 +1,5 @@
 -- ============================================================
--- ClaudeOS — Supabase Schema
+-- FacykeOS — Supabase Schema
 -- Run this in: Supabase Dashboard > SQL Editor
 -- ============================================================
 

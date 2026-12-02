@@ -1,10 +1,10 @@
-"""ClaudeOS MCP Tool Server — Phase 12.2.
+"""FacykeOS MCP Tool Server — Phase 12.2.
 
-Exposes ClaudeOS agents as MCP (Model Context Protocol) tools so any
+Exposes FacykeOS agents as MCP (Model Context Protocol) tools so any
 MCP-compatible client (Claude Desktop, Cursor, VS Code, external agents)
 can discover and call them directly.
 
-Each enabled ClaudeOS agent → one MCP Tool.
+Each enabled FacykeOS agent → one MCP Tool.
 Memory search → one MCP Resource.
 
 Transport: HTTP (streamable) on port MCP_PORT (default 5100).
@@ -40,9 +40,9 @@ def build_server():
         )
 
     mcp = FastMCP(
-        name="ClaudeOS",
+        name="FacykeOS",
         instructions=(
-            "ClaudeOS is an AI Operating System with 12 specialized agents. "
+            "FacykeOS is an AI Operating System with 12 specialized agents. "
             "Each tool corresponds to one agent. Pass a 'prompt' string and optional "
             "'namespace' to target a specific client workspace. "
             "Results are returned synchronously (agent runs block until complete)."
@@ -59,7 +59,7 @@ def build_server():
 
 
 def _register_agent_tools(mcp) -> None:
-    """Dynamically create one MCP tool per enabled ClaudeOS agent."""
+    """Dynamically create one MCP tool per enabled FacykeOS agent."""
     try:
         from agents import registry
         agents = registry.list_agents(enabled_only=True)
@@ -71,7 +71,7 @@ def _register_agent_tools(mcp) -> None:
         # Capture loop variable in closure
         def _make_tool(a):
             async def tool_fn(prompt: str, namespace: str = "global") -> str:
-                """Dispatch to ClaudeOS agent and return output."""
+                """Dispatch to FacykeOS agent and return output."""
                 from agents.dispatcher import dispatch
                 from agents.schemas import AgentDispatchRequest
                 req = AgentDispatchRequest(
@@ -98,7 +98,7 @@ def _register_agent_tools(mcp) -> None:
             description=agent.description,
         )(_make_tool(agent))
 
-    logger.info("Registered %d ClaudeOS agents as MCP tools", len(agents))
+    logger.info("Registered %d FacykeOS agents as MCP tools", len(agents))
 
 
 def _register_memory_resource(mcp) -> None:
@@ -107,11 +107,11 @@ def _register_memory_resource(mcp) -> None:
     async def memory_search_resource() -> str:
         """Returns instructions for memory search — use tool instead for parameterized search."""
         return json.dumps({
-            "description": "ClaudeOS memory search",
+            "description": "FacykeOS memory search",
             "usage": "Call the 'search_memory' tool with query and namespace parameters",
         })
 
-    @mcp.tool(name="search_memory", description="Search ClaudeOS memory store for relevant facts")
+    @mcp.tool(name="search_memory", description="Search FacykeOS memory store for relevant facts")
     async def search_memory(query: str, namespace: str = "global", mode: str = "hybrid") -> str:
         from memory.retriever import hybrid_search
         from memory import engine as mem
@@ -134,7 +134,7 @@ def main():
     import uvicorn
     port = int(os.environ.get("MCP_PORT", 5100))
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
-    logger.info("Starting ClaudeOS MCP server on port %d", port)
+    logger.info("Starting FacykeOS MCP server on port %d", port)
 
     server = build_server()
     # FastMCP provides a streamable_http_app for HTTP transport
