@@ -35,18 +35,45 @@ say which client (namespace) may use it.
 | Rule | What it means for you |
 |---|---|
 | Allow-list only | A tool the server has but your file does not list is never shown to an agent. |
-| Read only for now | Access must be `"read"`. `"write"` is rejected until approval gates exist, so an agent cannot send, delete or change anything through a connector yet. |
+| Read only unless you turn writes on | Access is `"read"` by default. `"write"` is rejected at load unless `MCP_CONNECTOR_WRITES=true`, and even then an agent's write never runs by itself: see "Writes and approvals" below. |
 | Per namespace | `namespaces` is required and has no wildcard. Any other client's agents are refused at call time. |
 | Agent opt-in | An agent only gets a connector tool if its YAML names it (`mcp_<server>_<tool>`). |
 | Minimal environment | The server is started with only the variables you declare in `env` (plus a small safe default set). `ANTHROPIC_API_KEY` and `CLAUDEOS_SECRET_KEY` are never passed on. |
-| Results are data | Output is capped at 20,000 characters and labelled as external data, so text inside it is not treated as an instruction. This lowers prompt-injection risk; it cannot remove it, which is why write access stays off. |
+| Results are data | Output is capped at 20,000 characters and labelled as external data, so text inside it is not treated as an instruction. This lowers prompt-injection risk; it cannot remove it, which is why a write always waits for a person. |
 | Logged | Each call logs server, tool, namespace, success and time. Inputs and outputs are not logged. |
 | Never crashes a run | A broken file, a missing SDK, a server that will not start or a timeout (`MCP_CALL_TIMEOUT_S`, default 30 s) becomes a plain "Tool error" the agent can read. A broken file disables all connectors. |
 
-## Limits of this first version
+## Writes and approvals
+
+To let an agent *change* something outside ClaudeOS (update a CRM contact, send a message, create a ticket), list that tool with
+`"write"` and switch writes on in `.env`: `MCP_CONNECTOR_WRITES=true`.
+
+```json
+"tools": { "search_contacts": "read", "update_contact": "write" }
+```
+
+What happens when an agent calls a write tool:
+
+1. **It does not run.** ClaudeOS stores the request and tells the agent "waiting for a person's approval" (the agent is told
+   not to try another way).
+2. **A person decides.** Open the **Approvals** page (admin and operator only), or `GET /api/v1/approvals`. Each request shows
+   the client, the agent, the tool and the exact input that would run.
+3. **Approve = it runs once, exactly as shown.** The page sends the hash of the input you reviewed; if it does not match the stored
+   input, nothing runs. A second approval, a double click or two people at once cannot run it twice. **Deny** records the refusal.
+4. **Requests expire** after `APPROVALS_TTL_H` hours (default 24). Each client may have at most `APPROVALS_MAX_PENDING` open
+   requests (default 25), so a looping agent cannot flood the queue.
+5. **Everything is audited:** requested, approved, denied, executed and failed are in the audit log (Admin page).
+
+Rules that still apply at approval time: the connector must still be on, the tool must still be listed as `"write"`, and the client
+must still be allowed. If you changed the file after the request was made, the change wins and the request fails with "Refused".
+
+The agent only learns the outcome on a later run (read the result on the Approvals page). Clients, viewers and staff cannot see or
+decide requests; letting a client sign off its own actions is a possible later step.
+
+## Limits of this version
 
 - stdio servers only (programs you run locally), not remote HTTP servers.
-- Read-only. Write actions come with approval gates (a person confirms each external action).
+- Approvals are decided by an admin or operator, not by the client. Nobody is notified yet: check the Approvals page.
 - A server starts for each call: simple and isolated, slower than a kept-open connection.
 - ClaudeOS cannot judge whether a third-party MCP server is safe. Use servers you trust, pin their versions, and keep the
   allow-list short. Unvetted community servers have been a real source of attacks.
@@ -54,4 +81,4 @@ say which client (namespace) may use it.
 ## Settings
 
 `MCP_CONNECTORS_ENABLED` (default `false`), `MCP_CONNECTORS_FILE` (default `data/connectors.json`), `MCP_CALL_TIMEOUT_S`
-(default `30`, 1 to 120).
+(default `30`, 1 to 120), `MCP_CONNECTOR_WRITES` (default `false`), `APPROVALS_TTL_H` (default `24`), `APPROVALS_MAX_PENDING` (default `25`).

@@ -45,6 +45,14 @@ def fail() -> str:
 
 
 @app.tool()
+def record(text: str) -> str:
+    """A write: append a line to the file named by STUB_LOG."""
+    with open(os.environ["STUB_LOG"], "a", encoding="utf-8") as f:
+        f.write(text + chr(10))
+    return "recorded"
+
+
+@app.tool()
 def delete_everything() -> str:
     """Not on any allow-list in the tests."""
     return "deleted"

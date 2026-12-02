@@ -29,12 +29,12 @@ def get_definitions(tool_names: list[str]) -> list[dict]:
     return [_ALL_MAP[n] for n in tool_names if n in _ALL_MAP] + _connectors.get_definitions(tool_names)
 
 
-def call_tool(name: str, tool_input: dict, namespace: str = "global") -> str:
+def call_tool(name: str, tool_input: dict, namespace: str = "global", context: dict | None = None) -> str:
     """Dispatch a tool call to the correct backend. Namespace-scoped for system tools."""
     if name in _WEB_NAMES:
         return _web_call(name, tool_input)
     if name in _SYS_NAMES:
         return _sys_call(name, tool_input, namespace)
     if _connectors.is_connector_tool(name):
-        return _connectors.call_tool(name, tool_input, namespace)
+        return _connectors.call_tool(name, tool_input, namespace, context)
     return f"Unknown tool: {name}"

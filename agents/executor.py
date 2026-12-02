@@ -113,7 +113,7 @@ def execute(
                 if tool_defs:
                     response, api_messages = _run_with_tools(
                         client, model, max_tokens, temperature, system, api_messages, tool_defs,
-                        namespace=namespace, max_loops=5,
+                        namespace=namespace, max_loops=5, agent_name=agent_name, run_id=run_id,
                     )
                 else:
                     response = client.messages.create(
@@ -280,7 +280,7 @@ def execute_stream(
                 r, msgs = _run_with_tools(
                     c, model, max_tokens, temperature, system,
                     list(api_messages), tool_defs,
-                    namespace=namespace, max_loops=5,
+                    namespace=namespace, max_loops=5, agent_name=agent_name,
                 )
                 _done_q.put(("ok", r, msgs))
             except Exception as exc:
@@ -609,6 +609,8 @@ def _run_with_tools(
     tool_defs: list[dict],
     namespace: str = "global",
     max_loops: int = 5,
+    agent_name: str = "",
+    run_id: str = "",
 ) -> tuple:
     """Run Claude with tool_use loop. Returns (final_response, updated_messages).
 
@@ -619,6 +621,7 @@ def _run_with_tools(
     from core.tools import call_tool
 
     loop_messages = list(messages)
+    run_context = {"agent": agent_name, "run_id": run_id}      # labels an approval request; other tools ignore it
 
     for loop_num in range(max_loops):
         response = client.messages.create(
@@ -655,7 +658,7 @@ def _run_with_tools(
 
             # Independent tool calls from one turn run concurrently (web fetches dominate latency)
             if len(tool_blocks) > 1:
-                futs = [_tool_pool.submit(call_tool, b.name, b.input, namespace=namespace)
+                futs = [_tool_pool.submit(call_tool, b.name, b.input, namespace=namespace, context=run_context)
                         for b in tool_blocks]
                 results = []
                 for f in futs:
@@ -664,7 +667,7 @@ def _run_with_tools(
                     except Exception as exc:
                         results.append(f"Tool error: {exc}")
             else:
-                results = [call_tool(b.name, b.input, namespace=namespace) for b in tool_blocks]
+                results = [call_tool(b.name, b.input, namespace=namespace, context=run_context) for b in tool_blocks]
             for b, result_text in zip(tool_blocks, results):
                 tool_results.append({
                     "type": "tool_result",
