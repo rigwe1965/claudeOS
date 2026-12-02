@@ -36,14 +36,14 @@ def _build_ics(summary: str, description: str, dtstart: datetime) -> str:
     dtend = dtstart + timedelta(minutes=30)
     fmt = "%Y%m%dT%H%M%SZ"
     now = datetime.now(timezone.utc)
-    uid = f"{uuid.uuid4()}@claudeos"
+    uid = f"{uuid.uuid4()}@facykeos"
     summary_line = _ics_text_line("SUMMARY", summary)
     description_line = _ics_text_line("DESCRIPTION", description)
     alarm_description_line = _ics_text_line("DESCRIPTION", summary)
     return (
         "BEGIN:VCALENDAR\r\n"
         "VERSION:2.0\r\n"
-        "PRODID:-//ClaudeOS//Reminder//EN\r\n"
+        "PRODID:-//FacykeOS//Reminder//EN\r\n"
         "METHOD:REQUEST\r\n"
         "BEGIN:VEVENT\r\n"
         f"UID:{uid}\r\n"

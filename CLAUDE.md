@@ -1,6 +1,6 @@
-# CLAUDE.md — ClaudeOS Project Rules
+# CLAUDE.md — FacykeOS Project Rules
 
-ClaudeOS (commercial name **FacykeOS**) — AI operating system: one authenticated control center over Claude agents, memory, workflows and tickets. Brand #407E3C green + white. Target: Windows 10 / PowerShell. Release history: `CHANGELOG.md`.
+FacykeOS (formerly ClaudeOS; internal names such as `CLAUDEOS_*` and `claudeos.db` keep the old name) — AI operating system: one authenticated control center over Claude agents, memory, workflows and tickets. Brand #407E3C green + white. Target: Windows 10 / PowerShell. Release history: `CHANGELOG.md`.
 
 ## Architecture
 ```
