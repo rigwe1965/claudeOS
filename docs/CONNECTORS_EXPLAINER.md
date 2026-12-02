@@ -30,7 +30,7 @@ Your FacykeOS agents can read from, and with your approval act in, the tools you
 
 - **It is an option, not a default.** FacykeOS works without it.
 - **You decide which connectors to trust.** FacykeOS cannot judge whether a third-party connector is safe. Use connectors from vendors you trust and keep the list of allowed tools short.
-- **Nobody is notified yet** when a request is waiting. Someone should look at the Approvals page.
+- **A person has to look.** By default nobody is told when a request is waiting, so someone should check the Approvals page. An optional email notice can tell the owner (it never contains the action's details, and approving always happens inside FacykeOS).
 - **Today it supports connectors that run on your own machine or server.** Remote cloud connectors are not supported yet.
 
 ## Getting started

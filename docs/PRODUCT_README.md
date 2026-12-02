@@ -259,6 +259,8 @@ SCHEDULER_TIMEZONE=Europe/Berlin
 # MCP_CONNECTORS_ENABLED=false
 # MCP_CONNECTOR_WRITES=false
 # APPROVALS_TTL_H=24
+# APPROVALS_NOTIFY=false             # email the owner when an approval is waiting (needs SMTP_*)
+# APPROVALS_NOTIFY_EMAIL=
 
 # Optional — Email notifications
 SMTP_HOST=smtp.gmail.com

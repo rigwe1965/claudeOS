@@ -187,6 +187,43 @@ def notify_ticket_resolved(
     )
 
 
+def notify_approval_waiting(
+    to: str,
+    namespace: str,
+    agent_name: str,
+    tool_name: str,
+    request_id: str,
+    waiting: int,
+    expires_at: str,
+) -> None:
+    """Tell a person that an agent's action is waiting on the Approvals page.
+
+    Deliberately carries NO input, no link and no approve button: the action's input can hold client data, and an
+    approval must be given inside FacykeOS, where the exact input is shown."""
+    subject_agent = " ".join(str(agent_name or "an agent").split())[:60]
+    subject_ns = " ".join(str(namespace).split())[:60]
+    agent_name, tool_name, namespace, request_id, expires_at = (
+        _html.escape(" ".join(str(x).split())[:100]) for x in (agent_name or "an agent", tool_name, namespace, request_id[:8], expires_at))
+    body = (
+        f"<p>{waiting} action{'s are' if waiting != 1 else ' is'} waiting for approval. Nothing has run.</p>"
+        f"<table style='border-collapse:collapse;width:100%;font-size:0.9rem;'>"
+        f"<tr><td style='padding:6px 0;color:#6b7280;width:110px;'>Latest from</td>"
+        f"<td style='padding:6px 0;font-weight:600;'>{agent_name}</td></tr>"
+        f"<tr><td style='padding:6px 0;color:#6b7280;'>Tool</td><td style='padding:6px 0;'>{tool_name}</td></tr>"
+        f"<tr><td style='padding:6px 0;color:#6b7280;'>Workspace</td><td style='padding:6px 0;'>{namespace}</td></tr>"
+        f"<tr><td style='padding:6px 0;color:#6b7280;'>Request</td><td style='padding:6px 0;'>{request_id}</td></tr>"
+        f"<tr><td style='padding:6px 0;color:#6b7280;'>Expires</td><td style='padding:6px 0;'>{expires_at} (UTC)</td></tr>"
+        f"</table>"
+        f"<p style='margin-top:14px;'>Sign in to FacykeOS and open <strong>Approvals</strong> to see exactly what would "
+        f"run, then approve or deny it. Unanswered requests expire.</p>"
+    )
+    send_async(
+        to=to,
+        subject=f"[FacykeOS] Approval waiting: {subject_agent} ({subject_ns})",
+        body_html=_base_template(title="An action is waiting for your approval", body=body),
+    )
+
+
 def send_test_email(to: str) -> bool:
     """Send a test email — used by admin settings panel."""
     return send_email(
