@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     # NewsAPI: 100 free/day — https://newsapi.org (structured news with full dates)
     NEWSAPI_KEY: str = ""
 
+    # Workspaces whose agents may read this install's git history (get_git_log). The history holds commit
+    # messages of whoever builds this install, so it is off for every other workspace. Separate with commas.
+    GIT_LOG_NAMESPACES: str = "global"
+
     # Skills page: extra folders (one skill per sub-folder) to list besides ~/.claude/skills, the bundled skills and the plugin cache.
     # Separate several with ";" on Windows or ":" elsewhere (os.pathsep).
     SKILL_ROOTS: str = ""

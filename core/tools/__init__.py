@@ -42,6 +42,8 @@ def call_tool(name: str, tool_input: dict, namespace: str = "global", context: d
     if name in _WEB_NAMES:
         return _mark_untrusted(name, _web_call(name, tool_input))
     if name in _SYS_NAMES:
+        if name == "get_agent_runs" and context and context.get("run_id"):
+            tool_input = {**tool_input, "_exclude_run_id": context["run_id"]}
         return _mark_untrusted(name, _sys_call(name, tool_input, namespace))
     if _connectors.is_connector_tool(name):
         return _connectors.call_tool(name, tool_input, namespace, context)

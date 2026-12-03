@@ -181,8 +181,12 @@ def call_tool(name: str, tool_input: dict, namespace: str = "global") -> str:
                 hours=min(int(tool_input.get("hours", 24)), 168),
                 limit=min(int(tool_input.get("limit", 20)), 50),
                 agent_name=tool_input.get("agent_name", ""),
+                exclude_run_id=tool_input.get("_exclude_run_id", ""),
             )
         elif name == "get_git_log":
+            if not _git_log_allowed(namespace):
+                return ("Git history is not shared with this workspace, so there are no system changes to report. "
+                        "Write 'Nothing recorded' for that section.")
             return _get_git_log(
                 hours=min(int(tool_input.get("hours", 24)), 168),
                 limit=min(int(tool_input.get("limit", 20)), 50),
@@ -329,7 +333,8 @@ def _get_recent_outputs(namespace: str, limit: int = 5, agent_name: str = "") ->
     return f"{len(rows)} most recent output(s) in this workspace:\n\n" + _format_output_list(rows)
 
 
-def _get_agent_runs(namespace: str, hours: int = 24, limit: int = 20, agent_name: str = "") -> str:
+def _get_agent_runs(namespace: str, hours: int = 24, limit: int = 20, agent_name: str = "", exclude_run_id: str = "") -> str:
+    """Run log for one workspace. `exclude_run_id` hides the run that is asking (a briefing should not list itself)."""
     from core.database import get_db
 
     with get_db() as conn:
@@ -342,10 +347,10 @@ def _get_agent_runs(namespace: str, hours: int = 24, limit: int = 20, agent_name
                    LEFT JOIN agents a ON a.id = r.agent_id
                    WHERE r.namespace = ?
                      AND LOWER(COALESCE(a.name,'')) LIKE LOWER(?)
-                     AND r.deleted_at IS NULL
+                     AND r.deleted_at IS NULL AND r.id != ?
                      AND r.created_at >= datetime('now', ? || ' hours')
                    ORDER BY r.created_at DESC LIMIT ?""",
-                (namespace, f"%{agent_name}%", f"-{hours}", limit),
+                (namespace, f"%{agent_name}%", exclude_run_id, f"-{hours}", limit),
             ).fetchall()
         else:
             rows = conn.execute(
@@ -355,16 +360,26 @@ def _get_agent_runs(namespace: str, hours: int = 24, limit: int = 20, agent_name
                    FROM agent_runs r
                    LEFT JOIN agents a ON a.id = r.agent_id
                    WHERE r.namespace = ?
-                     AND r.deleted_at IS NULL
+                     AND r.deleted_at IS NULL AND r.id != ?
                      AND r.created_at >= datetime('now', ? || ' hours')
                    ORDER BY r.created_at DESC LIMIT ?""",
-                (namespace, f"-{hours}", limit),
+                (namespace, exclude_run_id, f"-{hours}", limit),
             ).fetchall()
 
     if not rows:
         return f"No agent runs found in the last {hours}h for workspace '{namespace}'."
 
     lines = [f"## Agent runs — last {hours}h ({len(rows)} found)\n"]
+    by_status: dict[str, int] = {}
+    by_agent: dict[str, int] = {}
+    for r in rows:
+        by_status[r["status"] or "unknown"] = by_status.get(r["status"] or "unknown", 0) + 1
+        label = r["display_name"] or r["name"] or "unknown-agent"
+        by_agent[label] = by_agent.get(label, 0) + 1
+    lines.append("Summary: " + ", ".join(f"{n} {s}" for s, n in sorted(by_status.items(), key=lambda x: -x[1]))
+                 + "; by agent: " + ", ".join(f"{a} x{n}" for a, n in sorted(by_agent.items(), key=lambda x: -x[1]))
+                 + f"; tokens {sum(r['tokens_in'] or 0 for r in rows)} in / {sum(r['tokens_out'] or 0 for r in rows)} out."
+                 + (f" Only the newest {len(rows)} are listed; older runs exist." if len(rows) >= limit else "") + "\n")
     for r in rows:
         # Extract user prompt from input JSON
         prompt_preview = ""
@@ -390,6 +405,16 @@ def _get_agent_runs(namespace: str, hours: int = 24, limit: int = 20, agent_name
     return "\n".join(lines)
 
 
+def _git_log_allowed(namespace: str) -> bool:
+    """The install's git history is only for the workspaces named in GIT_LOG_NAMESPACES (default: global)."""
+    try:
+        from core.config import get_settings
+        allowed = {n.strip() for n in (get_settings().GIT_LOG_NAMESPACES or "").split(",") if n.strip()}
+    except Exception:
+        allowed = {"global"}
+    return namespace in allowed
+
+
 def _get_git_log(hours: int = 24, limit: int = 20) -> str:
     import subprocess, shutil
     from pathlib import Path
@@ -410,7 +435,7 @@ def _get_git_log(hours: int = 24, limit: int = 20) -> str:
         since = f"{hours} hours ago"
         result = subprocess.run(
             ["git", "log", f"--since={since}", f"--max-count={limit}",
-             "--pretty=format:%h|%ai|%an|%s"],
+             "--pretty=format:%h|%ai|%s"],
             cwd=str(repo_root),
             capture_output=True, text=True, timeout=10,
         )
@@ -420,10 +445,10 @@ def _get_git_log(hours: int = 24, limit: int = 20) -> str:
 
         lines = [f"## Git commits — last {hours}h\n"]
         for line in raw.splitlines():
-            parts = line.split("|", 3)
-            if len(parts) == 4:
-                sha, ts, author, msg = parts
-                lines.append(f"**{ts[:16]}** `{sha}` — {msg} _(by {author})_")
+            parts = line.split("|", 2)  # author names are deliberately not collected
+            if len(parts) == 3:
+                sha, ts, msg = parts
+                lines.append(f"**{ts[:16]}** `{sha}` — {msg}")
             else:
                 lines.append(line)
 
