@@ -25,7 +25,7 @@ Start: `.\scripts\start.ps1` (Flask + Streamlit, uses `.venv`), `.\scripts\start
 - `dashboard/app.py` auth gate + role nav · `components/brand.py` CSS/theme · `components/proxy.py` hidden proxy buttons · `_pages/_agents.py` chat/catalog/runs
 - `core/skill_scan.py` + `core/api/routes/skills.py` + `dashboard/_pages/_skills.py` — Skills page: inventory, fingerprint (CRLF-insensitive), Agent Skills format check, static risk scan, admin approvals (`skill_approvals`). Read-only, never runs a skill; the API never takes a path from the client (`locate()` matches an id against folders it discovers itself); skill text is shown with `st.text`/`st.code`/`st.dataframe` only, never Markdown/HTML
 - `core/notifications.py` — smtplib, fire-and-forget; `core/backup.py` — daily VACUUM INTO, 7 kept
-- `scripts/`: `build_package.py` (→ gitignored `dist/FacykeOS-v17.4.0.zip`), `reindex_vectors.py`, `seed_client_schema.py`, `create_admin.py`
+- `scripts/`: `build_package.py` (→ gitignored `dist/FacykeOS-v17.5.0.zip`), `reindex_vectors.py`, `seed_client_schema.py`, `create_admin.py`
 
 ## Hard rules
 - Windows: waitress (never gunicorn); no `&&` in PowerShell (use `;`); always `encoding='utf-8'` on file I/O.
