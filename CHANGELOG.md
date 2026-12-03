@@ -6,6 +6,9 @@ All notable changes to ClaudeOS / FacykeOS. Follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Fixed
+- Reminder e-mails (`notifications/email.py`) now use `SMTP_FROM` as the sender when it is set, and the SMTP user otherwise (unchanged default). With Resend the SMTP user is `resend`, which is not an address, so reminders would have been refused. Two tests added. Approval-notice and ticket e-mails already used `SMTP_FROM`.
+
 ## [17.5.0] — 2026-12-03 — FacykeOS connectors retested, start-up fix
 
 ### Changed
