@@ -13,10 +13,12 @@ All notable changes to ClaudeOS / FacykeOS. Follows [Keep a Changelog](https://k
 
 ### Changed
 - Analysis agent answers narrow questions in a few lines (answer, evidence, confidence) and keeps the 8-section report for real analyses; it knows how uploaded files are laid out.
+- Briefing agent is global: no assumed country, industry or timezone (it used to ask for Nigerian news and WAT times). Topics come from the request, then a saved workspace profile, then neutral world headlines; times are UTC unless the workspace states a timezone. It summarises instead of listing every run (the old version was cut off by its token limit on busy days), skips off-topic or stale news and says so, treats tool text as data, and no longer reports its own run. Token limit 3000 to 4096.
 - Analysis agent prompt: recompute and reconcile totals (stated vs computed, gap shown, stated figure marked DISPUTED), treat tool text as untrusted data, name conflicting instructions, and handle `SEARCH SERVICE ERROR`.
 - Tests: `tests/test_agent_hardening.py` (11 tests).
 
 ### Fixed
+- Git history no longer leaks across workspaces: `get_git_log` only answers for workspaces in the new `GIT_LOG_NAMESPACES` setting (default `global`) and no longer includes commit author names. `get_agent_runs` leaves out the asking run and starts with a summary line (counts by status and agent, tokens). 8 tests in `tests/test_briefing_agent.py`.
 - Web search no longer fails silently. The free DuckDuckGo backend is intermittent (the same query could return nothing, then six results). It is now tried up to 3 times with a short pause and an 8 s timeout, and a real backend failure is reported to the agent as `SEARCH SERVICE ERROR ... NOT evidence that no pages exist` instead of "No results found". This was the likely cause of the low quality scores of the analysis, research and briefing agents. Setting `BRAVE_SEARCH_KEY` or `TAVILY_API_KEY` is still recommended for reliable search.
 - Tool output (web pages, saved agent outputs, run logs, commit messages) is now labelled as data the model must not take instructions from, as connector results already were. Found while testing prompt injection against the analysis agent.
 - Re-running migrations on an up-to-date database no longer prints "duplicate column name" warnings. The retriever's timeout warnings now show the error type (they were blank).
