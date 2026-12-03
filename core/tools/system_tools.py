@@ -388,7 +388,8 @@ def _get_agent_runs(namespace: str, hours: int = 24, limit: int = 20, agent_name
             rows = conn.execute(
                 """SELECT r.id, a.display_name, a.name, r.status,
                           r.tokens_in, r.tokens_out, r.duration_ms,
-                          r.created_at, r.completed_at, r.input, r.error
+                          r.created_at, r.completed_at, r.input, r.error, r.eval_score,
+                          CASE WHEN json_valid(r.output) THEN json_extract(r.output, '$.stop_reason') END AS stop_reason
                    FROM agent_runs r
                    LEFT JOIN agents a ON a.id = r.agent_id
                    WHERE r.namespace = ?
@@ -402,7 +403,8 @@ def _get_agent_runs(namespace: str, hours: int = 24, limit: int = 20, agent_name
             rows = conn.execute(
                 """SELECT r.id, a.display_name, a.name, r.status,
                           r.tokens_in, r.tokens_out, r.duration_ms,
-                          r.created_at, r.completed_at, r.input, r.error
+                          r.created_at, r.completed_at, r.input, r.error, r.eval_score,
+                          CASE WHEN json_valid(r.output) THEN json_extract(r.output, '$.stop_reason') END AS stop_reason
                    FROM agent_runs r
                    LEFT JOIN agents a ON a.id = r.agent_id
                    WHERE r.namespace = ?
@@ -441,10 +443,15 @@ def _get_agent_runs(namespace: str, hours: int = 24, limit: int = 20, agent_name
         tokens = f"{r['tokens_in'] or 0}in + {r['tokens_out'] or 0}out"
         status = r["status"] or "unknown"
 
-        lines.append(f"**[{ts}] {agent_label}** — {status} ({duration}, {tokens})")
+        extra = f", run {str(r['id'])[:8]}"
+        if r["eval_score"] is not None:
+            extra += f", score {r['eval_score']}"
+        if r["stop_reason"] == "max_tokens":
+            extra += ", CUT OFF at the token limit"
+        lines.append(f"**[{ts}] {agent_label}** — {status} ({duration}, {tokens}{extra})")
         if prompt_preview:
             lines.append(f"  User asked: \"{prompt_preview}{'...' if len(prompt_preview)==120 else ''}\"")
-        if status == "failed" and r["error"]:
+        if r["error"]:
             lines.append(f"  Error: {r['error'][:100]}")
         lines.append("")
 
