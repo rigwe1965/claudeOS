@@ -123,9 +123,9 @@ TOOL_DEFINITIONS = [
         "name": "get_git_log",
         "description": (
             "Return recent git commits to the FacykeOS codebase — what code changes "
-            "were made, when, and by whom. Use this to answer 'what changed in the "
+            "were made and when. Use this to answer 'what changed in the "
             "system', 'what was updated today', or 'what technical work was done'. "
-            "Each entry shows the commit hash, message, author, and timestamp."
+            "Each entry shows the commit hash, message and timestamp."
         ),
         "input_schema": {
             "type": "object",
@@ -139,6 +139,33 @@ TOOL_DEFINITIONS = [
                     "type": "integer",
                     "description": "Max commits to return (1–50). Default 20.",
                     "default": 20,
+                },
+            },
+        },
+    },
+    {
+        "name": "list_memory",
+        "description": (
+            "List the saved memory entries of THIS workspace (facts, decisions, preferences, reminders): "
+            "client profile, projects, milestones, blockers. The memory shown to you automatically is only a "
+            "short selection; call this to read the complete list before building a status card or summary. "
+            "Optionally filter by category or a word in the key or value."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string",
+                    "description": "Optional: fact, decision, context, preference, reminder or insight.",
+                },
+                "query": {
+                    "type": "string",
+                    "description": "Optional: only entries whose key or value contains this text.",
+                },
+                "limit": {
+                    "type": "integer",
+                    "description": "Max entries to return (1–100). Default 50.",
+                    "default": 50,
                 },
             },
         },
@@ -182,6 +209,13 @@ def call_tool(name: str, tool_input: dict, namespace: str = "global") -> str:
                 limit=min(int(tool_input.get("limit", 20)), 50),
                 agent_name=tool_input.get("agent_name", ""),
                 exclude_run_id=tool_input.get("_exclude_run_id", ""),
+            )
+        elif name == "list_memory":
+            return _list_memory(
+                namespace=namespace,
+                category=tool_input.get("category", ""),
+                query=tool_input.get("query", ""),
+                limit=min(max(int(tool_input.get("limit", 50)), 1), 100),
             )
         elif name == "get_git_log":
             if not _git_log_allowed(namespace):
@@ -402,6 +436,28 @@ def _get_agent_runs(namespace: str, hours: int = 24, limit: int = 20, agent_name
             lines.append(f"  Error: {r['error'][:100]}")
         lines.append("")
 
+    return "\n".join(lines)
+
+
+def _list_memory(namespace: str, category: str = "", query: str = "", limit: int = 50) -> str:
+    """Every saved memory entry of one workspace (never another workspace's, never global's)."""
+    from memory import store
+
+    q = (query or "").strip().lower()
+    entries = store.list_entries(namespace=namespace, category=(category or None), limit=500)
+    # Activity logs are the agents' own past outputs saved as memory (key "activity_log:..."). They are a trail,
+    # not facts about the client, and feeding an agent its own earlier answers would repeat its mistakes.
+    entries = [e for e in entries if not e.key.startswith("activity_log:")]
+    if q:
+        entries = [e for e in entries if q in e.key.lower() or q in e.value.lower()]
+    if not entries:
+        return f"No memory entries found in workspace '{namespace}'" + (f" matching '{query}'." if q else ".")
+    shown = entries[:limit]
+    lines = [f"## Memory of workspace '{namespace}': {len(shown)} of {len(entries)} entries"
+             + (" (newest first; narrow with category or query to see the rest)" if len(entries) > len(shown) else "") + "\n"]
+    for e in shown:
+        value = e.value if len(e.value) <= 600 else e.value[:600] + " ...[cut]"
+        lines.append(f"- [{e.category}] {e.key} (saved {e.updated_at:%Y-%m-%d}): {value}")
     return "\n".join(lines)
 
 
