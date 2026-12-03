@@ -76,6 +76,31 @@ must still be allowed. If you changed the file after the request was made, the c
 The agent only learns the outcome on a later run (read the result on the Approvals page). Clients, viewers and staff cannot see or
 decide requests; letting a client sign off its own actions is a possible later step.
 
+## Tested connectors (retest of 2026-12-03, version 17.5.0)
+
+| Connector | Status | What was checked |
+|---|---|---|
+| Files (`@modelcontextprotocol/server-filesystem`, pinned) | Tested live | List and read inside the allowed folder work. A path outside it, a `..` traversal, another client's namespace and a tool not on the allow-list are all refused. |
+| GitHub (`github/github-mcp-server` v2.3.0, issues toolset) | Tested live | `list_issues` reads real data. `issue_write` is queued on the Approvals page, the agent is told it was **not** run, and nothing appears on GitHub until a person approves. |
+| Approval notice e-mail | Unit-tested; live send failed | The 20 notice tests pass. A live send failed because the SMTP login was refused (see "E-mail" below). Fix the SMTP credentials first. |
+| Gmail, Slack | **Not tested** | Needs your credentials and a vetted MCP server. Add one the same way as the examples here, read-only first, and run `python scripts/check_connectors.py` before using it. |
+
+**GitHub example.** Use GitHub's own server, not the npm package `@modelcontextprotocol/server-github`: that one is archived and unmaintained. Download the release zip for your system from `github/github-mcp-server`, check its SHA-256 against the release's checksums file, unpack it into a folder that is not committed (for example `tools/github-mcp-server/`, which is in `.gitignore`), and add:
+
+```json
+"github": {
+  "command": "C:/path/to/github-mcp-server.exe",
+  "args": ["stdio", "--toolsets", "issues"],
+  "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN_FOR_FACYKEOS}" },
+  "namespaces": ["global"],
+  "tools": { "list_issues": "read", "issue_read": "read", "issue_write": "write" }
+}
+```
+
+Use a **fine-grained** token limited to the one repository and to Issues, with an expiry date, and put it only in `.env`. Because `issue_write` is a write, `MCP_CONNECTOR_WRITES=true` is needed; without it the whole file is refused at load and **every** connector is off (the error says so). Names inside the file are the server's own tool names; `check_connectors.py` lists them.
+
+**E-mail.** The approval notice and ticket e-mails use `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (and `SMTP_FROM` when sending from your own domain). If a send fails, `logs/api.log` shows `Email send failed ...`. "Connection unexpectedly closed" right after the login step usually means the provider rejected the password (for Gmail, a revoked or expired app password); "535" means a wrong or rotated key. Test with the Admin page's test e-mail before relying on alerts.
+
 ## Limits of this version
 
 - stdio servers only (programs you run locally), not remote HTTP servers.

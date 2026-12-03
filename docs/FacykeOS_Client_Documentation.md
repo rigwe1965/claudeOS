@@ -1,6 +1,6 @@
 # FacykeOS — Client Documentation
 
-**Version:** 17.4.0  
+**Version:** 17.5.0  
 **Last Updated:** 2026-06-22  
 **Brand:** #407E3C Green · White · #5a9e56 Accent
 
@@ -488,6 +488,7 @@ Outputs and memory can be synced to Supabase for cloud backup and sharing.
 | Eval scores not appearing | Scores are async and sampled (~50% of runs) — wait ~10s after a run completes and run a few more; check API logs for Haiku errors |
 | Semantic search finds nothing | Keyword search still works. If `logs/api.log` shows `KeyError '_type'` or `ChromaDB warmup FAILED`, ask your admin to run `python scripts/reindex_vectors.py` (see README → Troubleshooting) |
 | Wrong model or cost label | Your admin sets `CLAUDE_MODEL` / `CLAUDE_FAST_MODEL` in `.env`; changes apply to the next run with no restart |
+| Window stuck on "Starting API" | The Python found has no FacykeOS packages. Start from the folder with its own `.venv`, or create one: `py -3.11 -m venv .venv` then `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`. `start.ps1` (17.5.0 and later) names the problem and saves details in `logs/api_start_err.log`. |
 | Dashboard down after `start.ps1` | Start it directly: `.venv\Scripts\python.exe -m streamlit run dashboard\app.py --server.port 8501 --server.headless true` |
 | Streaming returns error | Ensure only one Flask process is on port 5000; restart with `.\scripts\start.ps1` |
 | Voice input not working | Run `pip install openai-whisper`; first use downloads ~140MB model automatically |

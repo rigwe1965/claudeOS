@@ -46,3 +46,6 @@ Thumbs.db
 .claude/worktrees/
 .pytest_cache/
 *.tmp.*
+
+# Downloaded MCP server binaries (not committed)
+tools/github-mcp-server/
