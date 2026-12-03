@@ -82,7 +82,7 @@ decide requests; letting a client sign off its own actions is a possible later s
 |---|---|---|
 | Files (`@modelcontextprotocol/server-filesystem`, pinned) | Tested live | List and read inside the allowed folder work. A path outside it, a `..` traversal, another client's namespace and a tool not on the allow-list are all refused. |
 | GitHub (`github/github-mcp-server` v2.3.0, issues toolset) | Tested live | `list_issues` reads real data. `issue_write` is queued on the Approvals page, the agent is told it was **not** run, and nothing appears on GitHub until a person approves. |
-| Approval notice e-mail | Unit-tested; live send failed | The 20 notice tests pass. A live send failed because the SMTP login was refused (see "E-mail" below). Fix the SMTP credentials first. |
+| Approval notice e-mail | Tested live (2026-12-03) | One real notice was delivered through Resend SMTP (`smtp.resend.com`, user `resend`, sender `alerts@facyke.com`). It failed earlier through Gmail (login refused) and with a revoked Resend key (535). |
 | Gmail, Slack | **Not tested** | Needs your credentials and a vetted MCP server. Add one the same way as the examples here, read-only first, and run `python scripts/check_connectors.py` before using it. |
 
 **GitHub example.** Use GitHub's own server, not the npm package `@modelcontextprotocol/server-github`: that one is archived and unmaintained. Download the release zip for your system from `github/github-mcp-server`, check its SHA-256 against the release's checksums file, unpack it into a folder that is not committed (for example `tools/github-mcp-server/`, which is in `.gitignore`), and add:
@@ -100,6 +100,8 @@ decide requests; letting a client sign off its own actions is a possible later s
 Use a **fine-grained** token limited to the one repository and to Issues, with an expiry date, and put it only in `.env`. Because `issue_write` is a write, `MCP_CONNECTOR_WRITES=true` is needed; without it the whole file is refused at load and **every** connector is off (the error says so). Names inside the file are the server's own tool names; `check_connectors.py` lists them.
 
 **E-mail.** The approval notice and ticket e-mails use `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (and `SMTP_FROM` when sending from your own domain). If a send fails, `logs/api.log` shows `Email send failed ...`. "Connection unexpectedly closed" right after the login step usually means the provider rejected the password (for Gmail, a revoked or expired app password); "535" means a wrong or rotated key. Test with the Admin page's test e-mail before relying on alerts.
+
+**Using Resend.** Create a key limited to sending (Resend, API Keys), then set `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=587`, `SMTP_USER=resend`, `SMTP_PASSWORD=<the key>` and `SMTP_FROM=alerts@facyke.com` (a plain address on a domain verified in Resend). A send-only key is refused by Resend's other API calls ("restricted to only send emails"), which is expected. Reminder e-mails use `SMTP_FROM` as sender too (before this fix they used the SMTP user, which fails when that is `resend`).
 
 ## Limits of this version
 

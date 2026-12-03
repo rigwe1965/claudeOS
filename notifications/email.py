@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import smtplib
 import ssl
 import uuid
@@ -73,10 +74,14 @@ def send_reminder(
     smtp_password: str,
     event_time: datetime | None = None,
 ) -> None:
-    """Send a reminder email with optional .ics calendar attachment."""
+    """Send a reminder email with optional .ics calendar attachment.
+
+    The sender is SMTP_FROM when set (needed for providers such as Resend, where the SMTP user is
+    not an address), otherwise the SMTP user, as before."""
+    sender = os.environ.get("SMTP_FROM", "").strip() or smtp_user
     msg = MIMEMultipart("mixed")
     msg["Subject"] = subject
-    msg["From"] = smtp_user
+    msg["From"] = sender
     msg["To"] = to
     msg.attach(MIMEText(body, "plain", "utf-8"))
 
@@ -97,6 +102,6 @@ def send_reminder(
         server.ehlo()
         server.starttls(context=ssl.create_default_context())
         server.login(smtp_user, smtp_password)
-        server.sendmail(smtp_user, to, msg.as_string())
+        server.sendmail(sender, to, msg.as_string())
 
     logger.info("Reminder email sent to %r: %r (calendar=%s)", to, subject, bool(event_time))

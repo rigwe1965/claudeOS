@@ -82,6 +82,7 @@ def reminder_transport(monkeypatch):
     transport.__enter__.return_value = transport
     factory = MagicMock(return_value=transport)
     monkeypatch.setattr(reminder_email.smtplib, "SMTP", factory)
+    monkeypatch.delenv("SMTP_FROM", raising=False)  # a developer's .env may set it
     return factory, transport
 
 
@@ -212,3 +213,29 @@ def test_calendar_folds_lines_without_splitting_utf8(text):
     unfolded = calendar.replace("\r\n ", "")
     assert f"SUMMARY:{text}\r\n" in unfolded
     assert unfolded.count(f"DESCRIPTION:{text}\r\n") == 2
+
+
+def test_reminder_sender_uses_smtp_from_when_set(reminder_transport, monkeypatch):
+    """With Resend the SMTP user is "resend", not an address: the sender must be SMTP_FROM."""
+    factory, transport = reminder_transport
+    monkeypatch.setenv("SMTP_FROM", "alerts@example.com")
+
+    reminder_email.send_reminder(
+        to="recipient@example.com", subject="FacykeOS Reminder: Meeting", body="Private reminder",
+        smtp_host="smtp.example.com", smtp_port=587, smtp_user="resend", smtp_password="test-password",
+    )
+
+    assert transport.sendmail.call_args.args[0] == "alerts@example.com"
+    assert "From: alerts@example.com" in transport.sendmail.call_args.args[2]
+
+
+def test_reminder_sender_falls_back_to_smtp_user(reminder_transport, monkeypatch):
+    factory, transport = reminder_transport
+    monkeypatch.delenv("SMTP_FROM", raising=False)
+
+    reminder_email.send_reminder(
+        to="recipient@example.com", subject="FacykeOS Reminder: Meeting", body="Private reminder",
+        smtp_host="smtp.example.com", smtp_port=587, smtp_user="sender@example.com", smtp_password="test-password",
+    )
+
+    assert transport.sendmail.call_args.args[0] == "sender@example.com"
