@@ -167,6 +167,16 @@ TOOL_DEFINITIONS = [
                     "description": "Max entries to return (1–100). Default 50.",
                     "default": 50,
                 },
+                "offset": {
+                    "type": "integer",
+                    "description": "Skip this many entries (newest first) to read the next page when more exist. Default 0.",
+                    "default": 0,
+                },
+                "details": {
+                    "type": "boolean",
+                    "description": "Also show each entry's id, confidence, created, updated and expiry. Needed to recommend merges or expiries by id.",
+                    "default": False,
+                },
             },
         },
     },
@@ -216,6 +226,8 @@ def call_tool(name: str, tool_input: dict, namespace: str = "global") -> str:
                 category=tool_input.get("category", ""),
                 query=tool_input.get("query", ""),
                 limit=min(max(int(tool_input.get("limit", 50)), 1), 100),
+                details=bool(tool_input.get("details", False)),
+                offset=max(int(tool_input.get("offset", 0)), 0),
             )
         elif name == "get_git_log":
             if not _git_log_allowed(namespace):
@@ -439,12 +451,13 @@ def _get_agent_runs(namespace: str, hours: int = 24, limit: int = 20, agent_name
     return "\n".join(lines)
 
 
-def _list_memory(namespace: str, category: str = "", query: str = "", limit: int = 50) -> str:
+def _list_memory(namespace: str, category: str = "", query: str = "", limit: int = 50, details: bool = False, offset: int = 0) -> str:
     """Every saved memory entry of one workspace (never another workspace's, never global's)."""
     from memory import store
 
     q = (query or "").strip().lower()
-    entries = store.list_entries(namespace=namespace, category=(category or None), limit=500)
+    # Expired entries are normally invisible; a curator (details mode) must see them to recommend clearing them.
+    entries = store.list_entries(namespace=namespace, category=(category or None), limit=500, include_expired=details)
     # Activity logs are the agents' own past outputs saved as memory (key "activity_log:..."). They are a trail,
     # not facts about the client, and feeding an agent its own earlier answers would repeat its mistakes.
     entries = [e for e in entries if not e.key.startswith("activity_log:")]
@@ -452,12 +465,21 @@ def _list_memory(namespace: str, category: str = "", query: str = "", limit: int
         entries = [e for e in entries if q in e.key.lower() or q in e.value.lower()]
     if not entries:
         return f"No memory entries found in workspace '{namespace}'" + (f" matching '{query}'." if q else ".")
-    shown = entries[:limit]
-    lines = [f"## Memory of workspace '{namespace}': {len(shown)} of {len(entries)} entries"
-             + (" (newest first; narrow with category or query to see the rest)" if len(entries) > len(shown) else "") + "\n"]
+    shown = entries[offset:offset + limit]
+    if not shown:
+        return f"No more entries: workspace '{namespace}' has {len(entries)} entries and offset {offset} is past the end."
+    more = len(entries) - (offset + len(shown))
+    count = f"{len(shown)} of {len(entries)} entries" if offset == 0 else f"entries {offset + 1}-{offset + len(shown)} of {len(entries)}"
+    lines = [f"## Memory of workspace '{namespace}': {count}"
+             + (f" (newest first; {more} more: call again with offset={offset + len(shown)}, or narrow with category or query)" if more > 0 else "") + "\n"]
     for e in shown:
         value = e.value if len(e.value) <= 600 else e.value[:600] + " ...[cut]"
-        lines.append(f"- [{e.category}] {e.key} (saved {e.updated_at:%Y-%m-%d}): {value}")
+        if details:
+            exp = f"{e.expires_at:%Y-%m-%d}" if e.expires_at else "never"
+            lines.append(f"- [{e.category}] {e.key} | id={e.id} | confidence={e.confidence:.2f} | created={e.created_at:%Y-%m-%d} "
+                         f"| updated={e.updated_at:%Y-%m-%d} | expires={exp}: {value}")
+        else:
+            lines.append(f"- [{e.category}] {e.key} (saved {e.updated_at:%Y-%m-%d}): {value}")
     return "\n".join(lines)
 
 

@@ -85,3 +85,29 @@ def test_prompt_has_no_personal_name_and_uses_the_tool():
     for needed in ("Call `list_memory` first", "OVERDUE", "DATA CHECKS", "Untrusted content", "workspace id"):
         assert needed in d["system_prompt"]
     assert d["max_tokens"] >= 4096
+
+
+def test_list_memory_details_show_ids_and_expired_entries(db):
+    from datetime import datetime, timedelta, timezone
+    from memory import store
+    from memory.schemas import MemoryEntryCreate
+    live = store.write(MemoryEntryCreate(namespace="ns-a", category="fact", key="k1", value="v1", source="user", confidence=0.85))
+    gone = store.write(MemoryEntryCreate(namespace="ns-a", category="reminder", key="r1", value="old reminder", source="user",
+                                         expires_at=datetime.now(timezone.utc) - timedelta(days=3)))
+    plain = st.call_tool("list_memory", {}, namespace="ns-a")
+    assert "id=" not in plain and "r1" not in plain  # normal mode: no ids, expired entries hidden
+    detail = st.call_tool("list_memory", {"details": True}, namespace="ns-a")
+    assert f"id={live.id}" in detail and f"id={gone.id}" in detail and "confidence=0.85" in detail and "expires=never" in detail
+
+
+def test_list_memory_pages_with_offset(db):
+    for i in range(7):
+        _mem("ns-a", f"k{i}", f"value {i}")
+    first = st.call_tool("list_memory", {"limit": 3}, namespace="ns-a")
+    assert "3 of 7" in first and "offset=3" in first
+    second = st.call_tool("list_memory", {"limit": 3, "offset": 3}, namespace="ns-a")
+    assert "entries 4-6 of 7" in second and "offset=6" in second
+    last = st.call_tool("list_memory", {"limit": 3, "offset": 6}, namespace="ns-a")
+    assert "entries 7-7 of 7" in last and "more:" not in last
+    assert "No more entries" in st.call_tool("list_memory", {"offset": 50}, namespace="ns-a")
+    assert all(f"k{i}" in first + second + last for i in range(7))
