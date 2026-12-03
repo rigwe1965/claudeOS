@@ -49,3 +49,4 @@ Thumbs.db
 
 # Downloaded MCP server binaries (not committed)
 tools/github-mcp-server/
+tools/slack-mcp-server/

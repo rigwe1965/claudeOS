@@ -6,6 +6,9 @@ All notable changes to ClaudeOS / FacykeOS. Follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+- Slack connector tested live (read-only, `korotovsky/slack-mcp-server` v1.3.0 run in Docker). `docs/CONNECTORS.md` has the setup, the read-only scopes, why `--no-cache` is needed, and the updated tested-connectors table. Gmail is still untested.
+
 ### Fixed
 - Reminder e-mails (`notifications/email.py`) now use `SMTP_FROM` as the sender when it is set, and the SMTP user otherwise (unchanged default). With Resend the SMTP user is `resend`, which is not an address, so reminders would have been refused. Two tests added. Approval-notice and ticket e-mails already used `SMTP_FROM`.
 

@@ -83,7 +83,8 @@ decide requests; letting a client sign off its own actions is a possible later s
 | Files (`@modelcontextprotocol/server-filesystem`, pinned) | Tested live | List and read inside the allowed folder work. A path outside it, a `..` traversal, another client's namespace and a tool not on the allow-list are all refused. |
 | GitHub (`github/github-mcp-server` v2.3.0, issues toolset) | Tested live | `list_issues` reads real data. `issue_write` is queued on the Approvals page, the agent is told it was **not** run, and nothing appears on GitHub until a person approves. |
 | Approval notice e-mail | Tested live (2026-12-03) | One real notice was delivered through Resend SMTP (`smtp.resend.com`, user `resend`, sender `alerts@facyke.com`). It failed earlier through Gmail (login refused) and with a revoked Resend key (535). |
-| Gmail, Slack | **Not tested** | Needs your credentials and a vetted MCP server. Add one the same way as the examples here, read-only first, and run `python scripts/check_connectors.py` before using it. |
+| Slack (`korotovsky/slack-mcp-server` v1.3.0, in Docker) | Tested live, read-only | Three read tools are offered (`channels_list`, `conversations_history`, `conversations_replies`). A read of a channel the bot had joined returned the message table (the test channel was still empty). A post attempt is refused: the tool is not on the allow-list and the bot token has no write scope. Before the bot joined the channel the read returned `not_in_channel`. |
+| Gmail | **Not tested** | There is no official stdio Gmail MCP server, and it needs Google credentials. Add one the same way as the examples here, read-only first, and run `python scripts/check_connectors.py` before using it. |
 
 **GitHub example.** Use GitHub's own server, not the npm package `@modelcontextprotocol/server-github`: that one is archived and unmaintained. Download the release zip for your system from `github/github-mcp-server`, check its SHA-256 against the release's checksums file, unpack it into a folder that is not committed (for example `tools/github-mcp-server/`, which is in `.gitignore`), and add:
 
@@ -98,6 +99,22 @@ decide requests; letting a client sign off its own actions is a possible later s
 ```
 
 Use a **fine-grained** token limited to the one repository and to Issues, with an expiry date, and put it only in `.env`. Because `issue_write` is a write, `MCP_CONNECTOR_WRITES=true` is needed; without it the whole file is refused at load and **every** connector is off (the error says so). Names inside the file are the server's own tool names; `check_connectors.py` lists them.
+
+**Slack example (read-only).** Create a Slack app with a **bot token** and only the read scopes `channels:history`, `channels:read`, `groups:read`, `users:read`; do not add `chat:write`. Put the token in `.env` as `SLACK_BOT_TOKEN`, install the app, and invite it to each channel it should read (`/invite @your-app`); a bot sees only the channels it has joined. Do not use browser-session tokens (`xoxc`/`xoxd`). The community server `korotovsky/slack-mcp-server` is pinned by version and run in Docker, because Windows Application Control may block its unsigned `.exe` (WinError 4551). Docker Desktop must be running when FacykeOS uses it.
+
+```json
+"slack": {
+  "command": "docker",
+  "args": ["run", "-i", "--rm", "-e", "SLACK_MCP_XOXB_TOKEN", "-e", "SLACK_MCP_ENABLED_TOOLS",
+           "ghcr.io/korotovsky/slack-mcp-server:v1.3.0", "--no-cache", "--transport", "stdio"],
+  "env": { "SLACK_MCP_XOXB_TOKEN": "${SLACK_BOT_TOKEN}",
+           "SLACK_MCP_ENABLED_TOOLS": "channels_list,conversations_history,conversations_replies" },
+  "namespaces": ["global"],
+  "tools": { "channels_list": "read", "conversations_history": "read", "conversations_replies": "read" }
+}
+```
+
+`--no-cache` is needed with the read-only scopes above: without it the server lists every channel type at start-up, fails with `missing_scope` (it also wants `im:read` and `mpim:read`) and exits. The price is that channels are given by ID (`C0123...`), not `#name`. The server's own message-posting tool is off unless it is named in `SLACK_MCP_ENABLED_TOOLS` and the token can write; keep both off.
 
 **E-mail.** The approval notice and ticket e-mails use `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (and `SMTP_FROM` when sending from your own domain). If a send fails, `logs/api.log` shows `Email send failed ...`. "Connection unexpectedly closed" right after the login step usually means the provider rejected the password (for Gmail, a revoked or expired app password); "535" means a wrong or rotated key. Test with the Admin page's test e-mail before relying on alerts.
 
