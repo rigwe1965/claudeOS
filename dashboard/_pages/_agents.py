@@ -21,6 +21,7 @@ import uuid
 
 import requests
 import streamlit as st
+from core import file_ingest as _file_ingest
 from dashboard.components.brand import PRIMARY, PRIMARY_LIGHT, SURFACE, badge, get_theme_vars
 from dashboard.components.proxy import proxy_button, COS_CLICK_PROXY_JS
 
@@ -316,7 +317,7 @@ def _render_chat_tab(agents: list, api_get, api_post):
             with f1:
                 uploaded = st.file_uploader(
                     "Attach",
-                    type=["png", "jpg", "jpeg", "webp", "gif", "md", "txt"],
+                    type=["png", "jpg", "jpeg", "webp", "gif", "md", "txt", "csv", "tsv", "xlsx", "pdf", "json"],
                     key=f"chat_file_{sel_agent}",
                     label_visibility="collapsed",
                     accept_multiple_files=True,
@@ -373,12 +374,15 @@ def _render_chat_tab(agents: list, api_get, api_post):
 
     _IMG_EXTS   = {"png", "jpg", "jpeg", "webp", "gif"}
     _img_files  = [f for f in _all_files if f.name.lower().rsplit(".", 1)[-1] in _IMG_EXTS]
-    _text_files = [f for f in _all_files if f.name.lower().rsplit(".", 1)[-1] in ("md", "txt")]
+    _text_files = [f for f in _all_files if f.name.lower().rsplit(".", 1)[-1] in _file_ingest.SUPPORTED]
 
     prompt = prompt_text
     for _tf in _text_files:
-        _file_text = _tf.read().decode("utf-8", errors="replace")
-        prompt = f"--- FILE: {_tf.name} ---\n{_file_text}\n---\n\n{prompt}"
+        try:
+            prompt = _file_ingest.as_prompt_block(_tf.name, _tf.read()) + prompt
+        except _file_ingest.FileIngestError as _fe:
+            st.error(f"Could not read {_tf.name}: {_fe}")
+            return
 
     user_turn = {"role": "user", "content": prompt}
     if _img_files:

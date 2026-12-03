@@ -6,12 +6,15 @@ All notable changes to ClaudeOS / FacykeOS. Follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+- Document upload for agents: Excel (.xlsx), CSV/TSV, PDF and JSON, besides .md/.txt (`core/file_ingest.py`, 15 tests). 10 MB limit, zip-bomb check, 2,000 rows per sheet, 60 PDF pages, about 60,000 characters; text only (formulas read as saved values, no macros). A cut file carries a note so the agent says its totals are partial. Files are labelled as data, not instructions. New requirements: `openpyxl`, `pypdf`.
+- `scripts/check_search.py` shows which web-search backend is in use and whether it answers.
+- Slack connector tested live (read-only, `korotovsky/slack-mcp-server` v1.3.0 run in Docker). `docs/CONNECTORS.md` has the setup, the read-only scopes, why `--no-cache` is needed, and the updated tested-connectors table. Gmail is still untested.
+
 ### Changed
+- Analysis agent answers narrow questions in a few lines (answer, evidence, confidence) and keeps the 8-section report for real analyses; it knows how uploaded files are laid out.
 - Analysis agent prompt: recompute and reconcile totals (stated vs computed, gap shown, stated figure marked DISPUTED), treat tool text as untrusted data, name conflicting instructions, and handle `SEARCH SERVICE ERROR`.
 - Tests: `tests/test_agent_hardening.py` (11 tests).
-
-### Added
-- Slack connector tested live (read-only, `korotovsky/slack-mcp-server` v1.3.0 run in Docker). `docs/CONNECTORS.md` has the setup, the read-only scopes, why `--no-cache` is needed, and the updated tested-connectors table. Gmail is still untested.
 
 ### Fixed
 - Web search no longer fails silently. The free DuckDuckGo backend is intermittent (the same query could return nothing, then six results). It is now tried up to 3 times with a short pause and an 8 s timeout, and a real backend failure is reported to the agent as `SEARCH SERVICE ERROR ... NOT evidence that no pages exist` instead of "No results found". This was the likely cause of the low quality scores of the analysis, research and briefing agents. Setting `BRAVE_SEARCH_KEY` or `TAVILY_API_KEY` is still recommended for reliable search.

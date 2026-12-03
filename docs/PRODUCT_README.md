@@ -160,7 +160,7 @@ Open `http://localhost:8501` — login with your admin credentials.
 | Change | Detail |
 |--------|--------|
 | Clickable agent catalog cards | Click any card in Catalog → opens Chat tab with that agent pre-selected |
-| Inline file attachment | Attach images (PNG/JPG/WebP/GIF) and documents (.md/.txt) directly in the chat bar via 📎; sidebar uploader still available as fallback |
+| Inline file attachment | Attach images (PNG/JPG/WebP/GIF) and documents (.xlsx/.csv/.tsv/.pdf/.json/.md/.txt) directly in the chat bar via 📎; sidebar uploader still available as fallback |
 | Tab persistence | Active tab (Chat / Catalog / Run History) survives page reruns and dark/light theme switches |
 | Retrieval performance | BM25 corpus cached per namespace; separate context-builder thread pool; retriever timeouts prevent slow ChromaDB from blocking agent responses |
 
