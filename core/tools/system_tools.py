@@ -120,6 +120,30 @@ TOOL_DEFINITIONS = [
         },
     },
     {
+        "name": "create_reminder",
+        "description": (
+            "Save a one-time reminder in THIS workspace. It is shown in the workspace Memory page and, when email "
+            "is set up, emailed at the time with a calendar invite. Give either `when` (a date and time) or "
+            "`in_minutes` (for 'in 2 hours'). Refuses a time in the past. Does not repeat."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "description": "What the person must do, in one sentence (max 300 characters)."},
+                "when": {
+                    "type": "string",
+                    "description": "Local date and time as ISO 8601, e.g. 2026-12-04T15:00:00. May carry an offset; if not, `timezone` applies.",
+                },
+                "in_minutes": {"type": "integer", "description": "Alternative to `when`: minutes from now (1 to 525600)."},
+                "timezone": {
+                    "type": "string",
+                    "description": "IANA zone for `when`, e.g. Europe/Berlin, Asia/Tokyo. Omit to use the workspace default.",
+                },
+            },
+            "required": ["action"],
+        },
+    },
+    {
         "name": "get_git_log",
         "description": (
             "Return recent git commits to the FacykeOS codebase — what code changes "
@@ -228,6 +252,14 @@ def call_tool(name: str, tool_input: dict, namespace: str = "global") -> str:
                 limit=min(max(int(tool_input.get("limit", 50)), 1), 100),
                 details=bool(tool_input.get("details", False)),
                 offset=max(int(tool_input.get("offset", 0)), 0),
+            )
+        elif name == "create_reminder":
+            return _create_reminder(
+                namespace=namespace,
+                action=str(tool_input.get("action", "")),
+                when=str(tool_input.get("when", "") or ""),
+                in_minutes=int(tool_input.get("in_minutes", 0) or 0),
+                tz=str(tool_input.get("timezone", "") or ""),
             )
         elif name == "get_git_log":
             if not _git_log_allowed(namespace):
@@ -456,6 +488,64 @@ def _get_agent_runs(namespace: str, hours: int = 24, limit: int = 20, agent_name
         lines.append("")
 
     return "\n".join(lines)
+
+
+def _create_reminder(namespace: str, action: str, when: str = "", in_minutes: int = 0, tz: str = "") -> str:
+    """Save a one-time reminder entry in one workspace. The reminder job emails it at `expires_at`."""
+    import re
+    from datetime import datetime, timedelta, timezone
+    from zoneinfo import ZoneInfo
+
+    from core.config import get_settings
+    from memory import store
+    from memory.schemas import MemoryEntryCreate
+
+    action = " ".join((action or "").split())
+    if not action:
+        return "Not saved: say what the reminder is for."
+    if len(action) > 300:
+        return "Not saved: the reminder text is longer than 300 characters. Shorten it."
+    if bool(when) == bool(in_minutes):
+        return "Not saved: give exactly one of `when` or `in_minutes`."
+
+    settings = get_settings()
+    zone_name = (tz or settings.SCHEDULER_TIMEZONE or "UTC").strip()
+    try:
+        zone = ZoneInfo(zone_name)
+    except Exception:
+        return f"Not saved: '{zone_name}' is not a known time zone name (use names like Europe/Berlin or Asia/Tokyo)."
+
+    now = datetime.now(timezone.utc)
+    if in_minutes:
+        if not 1 <= int(in_minutes) <= 525600:
+            return "Not saved: in_minutes must be between 1 and 525600 (one year)."
+        fire = now + timedelta(minutes=int(in_minutes))
+    else:
+        try:
+            parsed = datetime.fromisoformat(when.strip().replace("Z", "+00:00"))
+        except ValueError:
+            return f"Not saved: '{when}' is not a date and time. Use a form like 2026-12-04T15:00:00."
+        fire = (parsed if parsed.tzinfo else parsed.replace(tzinfo=zone)).astimezone(timezone.utc)
+    if fire <= now:
+        local_now = now.astimezone(zone).strftime("%Y-%m-%d %H:%M")
+        return f"Not saved: that time is already in the past (it is now {local_now} in {zone_name}). Ask the person for a future time."
+    if fire > now + timedelta(days=730):
+        return "Not saved: that is more than two years away. Ask the person to confirm the date."
+
+    local = fire.astimezone(zone)
+    shown = f"{local:%A %d %B %Y, %H:%M} ({zone_name}; {fire:%Y-%m-%d %H:%M} UTC)"
+    slug = re.sub(r"[^a-z0-9]+", "-", action.lower()).strip("-")[:40] or "reminder"
+    key = f"reminder.{slug}.{fire:%Y%m%d%H%M}"
+    confirmation = f"Reminder: {action} (due {shown})"
+    store.write(MemoryEntryCreate(
+        namespace=namespace, category="reminder", key=key, source="agent",
+        value=json.dumps({"action": action, "confirmation": confirmation}),
+        tags=["reminder"], expires_at=fire,
+    ))
+    emailed = all([settings.SMTP_HOST, settings.SMTP_USER, settings.SMTP_PASSWORD, settings.NOTIFY_EMAIL])
+    how = ("It will be emailed with a calendar invite at that time." if emailed else
+           "Email is not set up on this install, so no email will be sent; it stays in the workspace Memory page.")
+    return f"Saved in workspace '{namespace}': {action} on {shown}. {how}"
 
 
 def _list_memory(namespace: str, category: str = "", query: str = "", limit: int = 50, details: bool = False, offset: int = 0) -> str:

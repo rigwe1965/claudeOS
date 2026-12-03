@@ -202,7 +202,9 @@ def expire_stale() -> int:
     """Hard-delete entries past expires_at. Returns count deleted."""
     with get_db() as conn:
         cursor = conn.execute(
-            "DELETE FROM memory_entries WHERE expires_at IS NOT NULL AND expires_at <= CURRENT_TIMESTAMP"
+            "DELETE FROM memory_entries WHERE expires_at IS NOT NULL AND expires_at <= CURRENT_TIMESTAMP "
+            # A reminder that was never emailed is kept for 30 days so the reminder job can still send it.
+            "AND NOT (category = 'reminder' AND notified_at IS NULL AND expires_at > datetime('now', '-30 days'))"
         )
     return cursor.rowcount
 
