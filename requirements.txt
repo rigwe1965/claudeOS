@@ -21,6 +21,9 @@ chromadb==0.5.5
 # start logs 'Failed to send telemetry event ... capture() takes 1 positional argument but 3 were given'. 5.x keeps the old one.
 posthog<6
 sentence-transformers==5.6.0
+# Reading uploaded spreadsheets and PDFs for the agents (core/file_ingest.py)
+openpyxl==3.1.5
+pypdf==7.2.0
 
 # Phase 11.2: Hybrid BM25+Vector RAG
 rank-bm25==0.2.2
