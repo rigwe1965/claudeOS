@@ -136,7 +136,12 @@ def _run_migrations():
         try:
             run_migration(sql_file)
         except Exception as e:
-            logging.getLogger("claudeos.api").warning("Migration %s failed: %s", sql_file.name, e)
+            # ALTER TABLE ... ADD COLUMN has no IF NOT EXISTS, so a re-run on an up-to-date database
+            # raises "duplicate column name". That means the migration is already applied: not a warning.
+            if "duplicate column name" in str(e):
+                logging.getLogger("claudeos.api").debug("Migration %s already applied (%s)", sql_file.name, e)
+            else:
+                logging.getLogger("claudeos.api").warning("Migration %s failed: %s", sql_file.name, e)
 
 
 def _register_optional_blueprints(app: Flask):
