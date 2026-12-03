@@ -68,6 +68,7 @@ What happens when an agent calls a write tool:
 4. **Requests expire** after `APPROVALS_TTL_H` hours (default 24). Each client may have at most `APPROVALS_MAX_PENDING` open
    requests (default 25), so a looping agent cannot flood the queue.
 5. **Everything is audited:** requested, approved, denied, executed and failed are in the audit log (Admin page).
+6. **Email notice (optional, off by default).** Set `APPROVALS_NOTIFY=true` and FacykeOS emails the owner when an agent's action starts waiting: `APPROVALS_NOTIFY_EMAIL` (default: `NOTIFY_EMAIL`), through the SMTP settings that already send ticket emails. The email names the agent, tool and client and says how many are waiting, but never contains the action's input, a link or an approve button: you approve only inside FacykeOS, where the exact input is shown. It sends at most one email per client every 10 minutes, so a looping agent cannot fill an inbox. If SMTP is not set up, nothing is sent and nothing breaks.
 
 Rules that still apply at approval time: the connector must still be on, the tool must still be listed as `"write"`, and the client
 must still be allowed. If you changed the file after the request was made, the change wins and the request fails with "Refused".
@@ -78,7 +79,7 @@ decide requests; letting a client sign off its own actions is a possible later s
 ## Limits of this version
 
 - stdio servers only (programs you run locally), not remote HTTP servers.
-- Approvals are decided by an admin or operator, not by the client. Nobody is notified yet: check the Approvals page.
+- Approvals are decided by an admin or operator, not by the client. By default nobody is told when one is waiting: check the Approvals page, or switch on the email notice (step 6 above).
 - A server starts for each call: simple and isolated, slower than a kept-open connection.
 - FacykeOS cannot judge whether a third-party MCP server is safe. Use servers you trust, pin their versions, and keep the
   allow-list short. Unvetted community servers have been a real source of attacks.
@@ -86,4 +87,4 @@ decide requests; letting a client sign off its own actions is a possible later s
 ## Settings
 
 `MCP_CONNECTORS_ENABLED` (default `false`), `MCP_CONNECTORS_FILE` (default `data/connectors.json`), `MCP_CALL_TIMEOUT_S`
-(default `30`, 1 to 120), `MCP_CONNECTOR_WRITES` (default `false`), `APPROVALS_TTL_H` (default `24`), `APPROVALS_MAX_PENDING` (default `25`).
+(default `30`, 1 to 120), `MCP_CONNECTOR_WRITES` (default `false`), `APPROVALS_TTL_H` (default `24`), `APPROVALS_MAX_PENDING` (default `25`), `APPROVALS_NOTIFY` (default `false`), `APPROVALS_NOTIFY_EMAIL` (default `NOTIFY_EMAIL`).

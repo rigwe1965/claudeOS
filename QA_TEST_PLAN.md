@@ -793,6 +793,7 @@ SECTION 16 — CONNECTORS & APPROVALS (only if enabled)
   16.2 A read tool runs        [ ]
   16.3 Other namespace refused [ ]
   16.4 A write waits           [ ]
+  16.5 Email notice (optional) [ ]
 ```
 
 ---
@@ -917,6 +918,15 @@ curl -s -H "Authorization: Bearer <token>" http://127.0.0.1:5000/api/v1/system/m
 5. Click **Approve**
 6. **Expected:** the action runs once; the status becomes executed; clicking again does nothing more
 7. Repeat with **Deny**: the action never runs. Sign in as client or viewer: there is no Approvals page and `GET /api/v1/approvals` is refused
+
+### 16.5 Email notice (optional)
+**Prerequisite:** SMTP working (Settings → send a test email) and `NOTIFY_EMAIL` set.
+1. With `APPROVALS_NOTIFY` unset, make an agent ask for a write (as in 16.4)
+2. **Expected:** the request appears on Approvals and NO email arrives
+3. Set `APPROVALS_NOTIFY=true` in `.env`, restart, make another agent write request
+4. **Expected:** one email arrives naming the agent, tool and client. It does NOT contain the action's text, a link or an approve button
+5. Make two more write requests within 10 minutes
+6. **Expected:** no further email for that client until 10 minutes have passed; the next one says how many are waiting
 
 ---
 

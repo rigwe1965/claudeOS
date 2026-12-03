@@ -21,6 +21,8 @@ import hashlib
 import json
 import logging
 import os
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 
 from core.auth import audit_log
@@ -55,6 +57,41 @@ def ttl_hours() -> int:
 
 def max_pending() -> int:
     return _bounded(os.environ.get("APPROVALS_MAX_PENDING", "25"), 25, 1, 500)
+
+
+def notify_enabled() -> bool:
+    """Off unless APPROVALS_NOTIFY is true. Needs SMTP set up (see core/notifications.py); without it nothing is sent."""
+    return os.environ.get("APPROVALS_NOTIFY", "false").strip().lower() in ("1", "true", "yes", "on")
+
+
+def notify_recipient() -> str:
+    return (os.environ.get("APPROVALS_NOTIFY_EMAIL", "").strip() or os.environ.get("NOTIFY_EMAIL", "").strip())
+
+
+# At most one email per client in this window, so a looping agent cannot fill an inbox. The email says how many wait.
+NOTIFY_COOLDOWN_S = 600
+_last_notified: dict[str, float] = {}
+_notify_lock = threading.Lock()
+
+
+def _notify(namespace: str, agent_name: str, tool_name: str, approval_id: str, waiting: int, expires_at: str) -> None:
+    """Best effort: never raises and never changes what happens to the request."""
+    try:
+        if not notify_enabled():
+            return
+        to = notify_recipient()
+        if not to:
+            logger.warning("APPROVALS_NOTIFY is on but neither APPROVALS_NOTIFY_EMAIL nor NOTIFY_EMAIL is set")
+            return
+        now = time.monotonic()
+        with _notify_lock:
+            if now - _last_notified.get(namespace, -NOTIFY_COOLDOWN_S) < NOTIFY_COOLDOWN_S:
+                return
+            _last_notified[namespace] = now
+        from core.notifications import notify_approval_waiting
+        notify_approval_waiting(to, namespace, agent_name, tool_name, approval_id, waiting, expires_at)
+    except Exception as exc:
+        logger.warning("Approval notice failed: %s", exc)
 
 
 def _now() -> datetime:
@@ -94,12 +131,14 @@ def request(namespace: str, agent_name: str, run_id: str, tool_name: str, server
             return None, ("Tool error: too many actions are already waiting for approval for this client. "
                           "Do not retry; tell the user a person must review the pending actions first.")
         aid = new_id()
+        expires_at = _stamp(_now() + timedelta(hours=ttl_hours()))
         conn.execute(
             "INSERT INTO action_approvals(id, namespace, agent_name, run_id, tool_name, server, tool, tool_input, input_hash, expires_at) "
             "VALUES (?,?,?,?,?,?,?,?,?,?)",
             (aid, namespace, (agent_name or "")[:100], (run_id or "")[:100], tool_name, server, tool, text, input_hash(tool_input),
-             _stamp(_now() + timedelta(hours=ttl_hours()))))
+             expires_at))
     audit_log("approval_requested", namespace=namespace, detail={"approval": aid, "agent": agent_name, "tool": tool_name, "run": run_id})
+    _notify(namespace, agent_name, tool_name, aid, open_count + 1, expires_at)
     return aid, (f"This action needs a person's approval and has NOT been run (request {aid[:8]}). "
                  "Tell the user it is waiting for approval. Do not try to do it another way.")
 
