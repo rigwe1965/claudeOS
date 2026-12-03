@@ -45,21 +45,25 @@ def run(
 
     for step in workflow.steps:
         # Check dependencies
-        for dep in step.depends_on:
-            dep_log = next((s for s in step_logs if s["step_id"] == dep), None)
-            if dep_log and dep_log["status"] == "failed":
-                log = WorkflowStepLog(
-                    step_id=step.step_id,
-                    agent_name=step.agent_name,
-                    status="skipped",
-                    error=f"Dependency {dep} failed",
-                )
-                step_logs.append(log.model_dump())
-                # Buffered — do not write to DB yet
-                continue
+        failed_dep = next(
+            (dep for dep in step.depends_on
+             if any(s["step_id"] == dep and s["status"] in ("failed", "skipped") for s in step_logs)),
+            None,
+        )
+        if failed_dep:
+            log = WorkflowStepLog(
+                step_id=step.step_id,
+                agent_name=step.agent_name,
+                status="skipped",
+                error=f"Dependency {failed_dep} failed",
+            )
+            step_logs.append(log.model_dump())
+            # Buffered — do not write to DB yet
+            continue
 
-        # Resolve prompt template
-        prompt = _resolve_template(step.prompt_template, context, step_outputs)
+        # Resolve prompt template. The step's own `context` holds its default values; values passed
+        # when the workflow is started (or scheduled) win over them.
+        prompt = _resolve_template(step.prompt_template, {**step.context, **context}, step_outputs)
 
         # Build dispatch request
         req = AgentDispatchRequest(

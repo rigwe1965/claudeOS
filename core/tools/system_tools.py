@@ -144,6 +144,19 @@ TOOL_DEFINITIONS = [
         },
     },
     {
+        "name": "validate_workflow",
+        "description": (
+            "Check a workflow YAML against what the FacykeOS engine really accepts (field names, agent names, "
+            "schedule, placeholders, step order). Returns VALID or a list of problems to fix. Installs and runs nothing. "
+            "Always call this on your YAML before you show it, and fix every problem it lists."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {"yaml": {"type": "string", "description": "The complete workflow YAML text."}},
+            "required": ["yaml"],
+        },
+    },
+    {
         "name": "get_git_log",
         "description": (
             "Return recent git commits to the FacykeOS codebase — what code changes "
@@ -253,6 +266,9 @@ def call_tool(name: str, tool_input: dict, namespace: str = "global") -> str:
                 details=bool(tool_input.get("details", False)),
                 offset=max(int(tool_input.get("offset", 0)), 0),
             )
+        elif name == "validate_workflow":
+            from workflows.validate import report
+            return report(str(tool_input.get("yaml", ""))[:20000])
         elif name == "create_reminder":
             return _create_reminder(
                 namespace=namespace,
