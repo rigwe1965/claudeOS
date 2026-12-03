@@ -6,10 +6,17 @@ All notable changes to ClaudeOS / FacykeOS. Follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Changed
+- Analysis agent prompt: recompute and reconcile totals (stated vs computed, gap shown, stated figure marked DISPUTED), treat tool text as untrusted data, name conflicting instructions, and handle `SEARCH SERVICE ERROR`.
+- Tests: `tests/test_agent_hardening.py` (11 tests).
+
 ### Added
 - Slack connector tested live (read-only, `korotovsky/slack-mcp-server` v1.3.0 run in Docker). `docs/CONNECTORS.md` has the setup, the read-only scopes, why `--no-cache` is needed, and the updated tested-connectors table. Gmail is still untested.
 
 ### Fixed
+- Web search no longer fails silently. The free DuckDuckGo backend is intermittent (the same query could return nothing, then six results). It is now tried up to 3 times with a short pause and an 8 s timeout, and a real backend failure is reported to the agent as `SEARCH SERVICE ERROR ... NOT evidence that no pages exist` instead of "No results found". This was the likely cause of the low quality scores of the analysis, research and briefing agents. Setting `BRAVE_SEARCH_KEY` or `TAVILY_API_KEY` is still recommended for reliable search.
+- Tool output (web pages, saved agent outputs, run logs, commit messages) is now labelled as data the model must not take instructions from, as connector results already were. Found while testing prompt injection against the analysis agent.
+- Re-running migrations on an up-to-date database no longer prints "duplicate column name" warnings. The retriever's timeout warnings now show the error type (they were blank).
 - Reminder e-mails (`notifications/email.py`) now use `SMTP_FROM` as the sender when it is set, and the SMTP user otherwise (unchanged default). With Resend the SMTP user is `resend`, which is not an address, so reminders would have been refused. Two tests added. Approval-notice and ticket e-mails already used `SMTP_FROM`.
 
 ## [17.5.0] — 2026-12-03 — FacykeOS connectors retested, start-up fix

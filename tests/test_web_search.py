@@ -18,6 +18,13 @@ from core.tools import web_search as web
 PUBLIC_IP = "8.8.8.8"
 
 
+def _page_text(result):
+    """core.tools labels tool output as data; strip the label and the end marker."""
+    head, _, rest = result.partition("\n")
+    assert head.startswith("[Result of tool 'fetch_page'.")
+    return rest.removesuffix("\n[End of tool data]")
+
+
 def _addrinfo(address, port):
     family = socket.AF_INET6 if ":" in address else socket.AF_INET
     sockaddr = (address, port, 0, 0) if family == socket.AF_INET6 else (address, port)
@@ -149,7 +156,7 @@ def test_rebinding_cannot_change_socket_destination(scheme, monkeypatch):
 def test_https_preserves_host_sni_and_certificate_verification(public_dns, transport):
     calls, responses = transport
     responses.append(_response())
-    assert call_tool("fetch_page", {"url": "https://Example.COM:8443/a b?q=c d"}) == "Public page"
+    assert _page_text(call_tool("fetch_page", {"url": "https://Example.COM:8443/a b?q=c d"})) == "Public page"
     pool, method, path, kwargs = calls[0]
     assert isinstance(pool, urllib3.HTTPSConnectionPool)
     assert (pool.host, pool.port) == (PUBLIC_IP, 8443)
@@ -276,7 +283,7 @@ def test_extract_text_handles_entities_nesting_and_malformed_html(markup, expect
 def test_fetch_page_drops_unclosed_script_content(public_dns, transport):
     _, responses = transport
     responses.append(_response(b"<p>Visible &amp; readable</p><script>" * 2 + b"Hidden"))
-    assert call_tool("fetch_page", {"url": "https://example.com/"}) == "Visible & readable"
+    assert _page_text(call_tool("fetch_page", {"url": "https://example.com/"})) == "Visible & readable"
 
 
 @pytest.mark.parametrize("fragment", ["<script>", "<nav>", "<", "<a "])

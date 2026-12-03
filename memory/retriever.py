@@ -56,13 +56,13 @@ def hybrid_search(
     try:
         bm25_results = bm25_fut.result(timeout=4.0)
     except (FutureTimeout, Exception) as e:
-        logger.warning("BM25 timed out or failed: %s", e)
+        logger.warning("BM25 timed out or failed: %r", e)
         bm25_results = []
 
     try:
         vec_results = vec_fut.result(timeout=4.0)
     except (FutureTimeout, Exception) as e:
-        logger.warning("Vector search timed out or failed: %s", e)
+        logger.warning("Vector search timed out or failed: %r", e)
         vec_results = []
 
     if not bm25_results and not vec_results:

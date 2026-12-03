@@ -3,7 +3,7 @@ import sqlite3
 
 import pytest
 
-from core.tools import call_tool
+from core.tools.system_tools import call_tool  # raw tool output; the data label is tested in test_agent_hardening
 
 
 @pytest.fixture

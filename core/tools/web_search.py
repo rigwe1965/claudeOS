@@ -24,6 +24,7 @@ import ipaddress
 import logging
 import re
 import socket
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import urlparse
 
@@ -163,18 +164,22 @@ def call_tool(name: str, tool_input: dict) -> str:
     """Execute a tool by name. Returns string result for Claude tool_result."""
     try:
         if name == "web_search":
-            results = web_search(
+            results, err = web_search_ex(
                 query=tool_input.get("query", ""),
                 num_results=min(int(tool_input.get("num_results", 6)), 10),
             )
-            return _format_search_results(results) if results else "No results found. Try a different query."
+            if results:
+                return _format_search_results(results)
+            return _search_failed_message(err) if err else "Search completed but found no matching results. Try a shorter or different query."
 
         elif name == "get_news":
-            articles = get_news(
+            articles, err = get_news_ex(
                 topic=tool_input.get("topic", ""),
                 max_articles=min(int(tool_input.get("max_articles", 6)), 10),
             )
-            return _format_news_results(articles) if articles else "No recent news found for this topic."
+            if articles:
+                return _format_news_results(articles)
+            return _search_failed_message(err) if err else "No recent news found for this topic."
 
         elif name == "search_wikipedia":
             results = search_wikipedia(
@@ -201,31 +206,51 @@ def call_tool(name: str, tool_input: dict) -> str:
 
 # ── Public search functions ───────────────────────────────────────────────────
 
-def web_search(query: str, num_results: int = 6) -> list[dict]:
-    """Search the web. Priority: Brave → Tavily → DuckDuckGo."""
+def web_search_ex(query: str, num_results: int = 6) -> tuple[list[dict], str | None]:
+    """Search the web. Priority: Brave -> Tavily -> DuckDuckGo.
+
+    Returns (results, error). `error` is None when the search itself worked (an empty list then
+    means nothing matched) and a short reason when the backend failed, so a caller can tell
+    "no such pages" from "the search tool is broken"."""
     key = _get_key("BRAVE_SEARCH_KEY")
     if key:
         r = _brave_search(query, num_results, key)
         if r:
-            return r
+            return r, None
 
     key = _get_key("TAVILY_API_KEY")
     if key:
         r = _tavily_search(query, num_results, key)
         if r:
-            return r
+            return r, None
 
-    return _ddg_search(query, num_results)
+    return _ddg_search_ex(query, num_results)
 
 
-def get_news(topic: str, max_articles: int = 6) -> list[dict]:
-    """Get news. Priority: NewsAPI → DuckDuckGo news."""
+def web_search(query: str, num_results: int = 6) -> list[dict]:
+    """Search the web (results only). See web_search_ex for the failure reason."""
+    return web_search_ex(query, num_results)[0]
+
+
+def get_news_ex(topic: str, max_articles: int = 6) -> tuple[list[dict], str | None]:
+    """Get news. Priority: NewsAPI -> DuckDuckGo news. Returns (articles, error) like web_search_ex."""
     key = _get_key("NEWSAPI_KEY")
     if key:
         r = _newsapi_search(topic, max_articles, key)
         if r:
-            return r
-    return _ddg_news(topic, max_articles)
+            return r, None
+    return _ddg_news_ex(topic, max_articles)
+
+
+def get_news(topic: str, max_articles: int = 6) -> list[dict]:
+    """Get news (articles only). See get_news_ex for the failure reason."""
+    return get_news_ex(topic, max_articles)[0]
+
+
+def _search_failed_message(err: str) -> str:
+    return (f"SEARCH SERVICE ERROR: the search backend failed ({err}) after several attempts. "
+            "This is NOT evidence that no pages exist. Retry once with a shorter query; if it fails again, "
+            "report the claim as UNVERIFIED because the search tool was unavailable.")
 
 
 def search_wikipedia(query: str, num_results: int = 2) -> list[dict]:
@@ -352,14 +377,15 @@ def _run_multi_search(queries: list[str], n: int) -> str:
         return "No queries provided."
 
     results_by_query: dict[str, list[dict]] = {}
+    errors: dict[str, str | None] = {}
     with ThreadPoolExecutor(max_workers=len(queries)) as pool:
-        futures = {pool.submit(web_search, q, n): q for q in queries}
+        futures = {pool.submit(web_search_ex, q, n): q for q in queries}
         for fut in as_completed(futures):
             q = futures[fut]
             try:
-                results_by_query[q] = fut.result()
+                results_by_query[q], errors[q] = fut.result()
             except Exception as e:
-                results_by_query[q] = []
+                results_by_query[q], errors[q] = [], str(e)[:160] or type(e).__name__
                 logger.warning("multi_search query failed (%s): %s", q, e)
 
     sections = []
@@ -368,8 +394,10 @@ def _run_multi_search(queries: list[str], n: int) -> str:
         sections.append(f"### Query: \"{q}\"")
         if results:
             sections.append(_format_search_results(results))
+        elif errors.get(q):
+            sections.append(_search_failed_message(errors[q]) + "\n")
         else:
-            sections.append("No results found for this query.\n")
+            sections.append("Search completed but found no matching results for this query.\n")
 
     return "\n".join(sections)
 
@@ -425,46 +453,66 @@ def _tavily_search(query: str, num_results: int, api_key: str) -> list[dict]:
         return []
 
 
-def _ddg_search(query: str, num_results: int = 6) -> list[dict]:
-    try:
+_DDG_ATTEMPTS = 3
+_DDG_BACKOFF_S = 0.6
+_DDG_TIMEOUT_S = 8
+
+
+def _ddg_retry(run, label: str) -> tuple[list[dict], str | None]:
+    """Run a DuckDuckGo call up to _DDG_ATTEMPTS times. The free backend is intermittent: the same query
+    can return nothing and then six results a second later. An empty answer on every attempt is treated
+    as "nothing matched" (error None); a backend failure on the last attempt is returned as the error."""
+    err: str | None = None
+    for attempt in range(_DDG_ATTEMPTS):
+        try:
+            results = run()
+            if results:
+                return results, None
+            err = None
+        except ImportError:
+            logger.error("ddgs not installed. Run: pip install ddgs")
+            return [], "the ddgs package is not installed"
+        except Exception as e:
+            msg = str(e) or type(e).__name__
+            # ddgs raises "No results found." for an empty answer: that is not a backend failure.
+            err = None if "no results found" in msg.lower() else msg[:160]
+            logger.warning("DuckDuckGo %s attempt %d/%d: %s", label, attempt + 1, _DDG_ATTEMPTS, msg)
+        if attempt < _DDG_ATTEMPTS - 1:
+            time.sleep(_DDG_BACKOFF_S * (attempt + 1))
+    return [], err
+
+
+def _ddg_search_ex(query: str, num_results: int = 6) -> tuple[list[dict], str | None]:
+    def run():
         from ddgs import DDGS
-        results = []
-        with DDGS(timeout=5) as ddgs:
+        out = []
+        with DDGS(timeout=_DDG_TIMEOUT_S) as ddgs:
             for r in ddgs.text(query, max_results=num_results):
-                results.append({
-                    "title": r.get("title", ""),
-                    "url": r.get("href", ""),
-                    "snippet": r.get("body", ""),
+                out.append({"title": r.get("title", ""), "url": r.get("href", ""), "snippet": r.get("body", "")})
+        return out
+    return _ddg_retry(run, "search")
+
+
+def _ddg_search(query: str, num_results: int = 6) -> list[dict]:
+    return _ddg_search_ex(query, num_results)[0]
+
+
+def _ddg_news_ex(topic: str, max_articles: int = 6) -> tuple[list[dict], str | None]:
+    def run():
+        from ddgs import DDGS
+        out = []
+        with DDGS(timeout=_DDG_TIMEOUT_S) as ddgs:
+            for r in ddgs.news(topic, max_results=max_articles):
+                out.append({
+                    "title": r.get("title", ""), "url": r.get("url", ""), "published": r.get("date", ""),
+                    "source": r.get("source", ""), "snippet": r.get("body", ""),
                 })
-        return results
-    except ImportError:
-        logger.error("ddgs not installed. Run: pip install ddgs")
-        return []
-    except Exception as e:
-        logger.warning("DuckDuckGo search error: %s", e)
-        return []
+        return out
+    return _ddg_retry(run, "news")
 
 
 def _ddg_news(topic: str, max_articles: int = 6) -> list[dict]:
-    try:
-        from ddgs import DDGS
-        results = []
-        with DDGS(timeout=5) as ddgs:
-            for r in ddgs.news(topic, max_results=max_articles):
-                results.append({
-                    "title": r.get("title", ""),
-                    "url": r.get("url", ""),
-                    "published": r.get("date", ""),
-                    "source": r.get("source", ""),
-                    "snippet": r.get("body", ""),
-                })
-        return results
-    except ImportError:
-        logger.error("ddgs not installed. Run: pip install ddgs")
-        return []
-    except Exception as e:
-        logger.warning("DuckDuckGo news error: %s", e)
-        return []
+    return _ddg_news_ex(topic, max_articles)[0]
 
 
 def _newsapi_search(topic: str, max_articles: int, api_key: str) -> list[dict]:
