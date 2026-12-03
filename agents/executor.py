@@ -27,6 +27,10 @@ from memory import engine as memory_engine
 
 logger = logging.getLogger("claudeos.agents.executor")
 
+# Added when a model answer stops at the token limit, so a cut-off report is never mistaken for a complete one.
+TRUNCATION_NOTICE = ("\n\n---\n[This answer was cut off because it reached the length limit. "
+                     "Ask for a shorter version, or ask me to continue from the last section.]")
+
 _client = None  # anthropic.Anthropic — lazy, avoids 4s import at startup
 
 
@@ -148,6 +152,8 @@ def execute(
                 break
         if not output_text and response.content:
             output_text = getattr(response.content[0], "text", "")
+        if getattr(response, "stop_reason", None) == "max_tokens" and output_text:
+            output_text += TRUNCATION_NOTICE
         tokens_in = response.usage.input_tokens
         tokens_out = response.usage.output_tokens
         cache_read = getattr(response.usage, "cache_read_input_tokens", 0) or 0
