@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from core.auth import audit_log
 from core.database import get_db
 from core.utils import new_id
-from cortex import profiles, proposals, senses
+from cortex import autonomy, profiles, proposals, senses
 
 logger = logging.getLogger("claudeos.cortex")
 
@@ -209,9 +209,10 @@ def run_cycle(dry_run: bool = False) -> dict:
             conn.execute("INSERT INTO cortex_cycles(id, signals, created, resolved, llm_calls, tokens_in, tokens_out, note) VALUES (?,?,?,?,?,?,?,?)",
                          (new_id(), len(signals), len(fresh), resolved, calls, t_in, t_out, note))
     summary.update(created=0 if dry_run else len(fresh), resolved=resolved, llm_calls=calls, tokens_in=t_in, tokens_out=t_out)
-    summary["proposed"] = 0 if dry_run else _propose(created)
+    summary["acted"], summary["proposed"] = (0, 0) if dry_run else _propose(created)
     if dry_run:
         summary["would_propose"] = _would_propose(fresh)
+        summary["would_act"] = _would_act(fresh)
     if not dry_run:
         audit_log("cortex_cycle", detail={"signals": len(signals), "created": len(fresh), "resolved": resolved, "llm_calls": calls})
     return summary
@@ -223,15 +224,31 @@ def _would_propose(fresh: list[dict]) -> list[dict]:
     return [{"namespace": p["namespace"], "action": p["tool"], "workflow": p["tool_input"]["workflow"]} for p in plans if p][:proposals.max_per_cycle()]
 
 
-def _propose(created: list[tuple[dict, str]]) -> int:
-    """Phase 4. Queue proposals for a person to approve (CORTEX_PROPOSE=true), at most CORTEX_MAX_PROPOSALS_PER_CYCLE, and link each
-    insight to its proposal. A failure here never affects the insights already saved."""
+def _would_act(fresh: list[dict]) -> list[dict]:
+    """A dry run lists what Cortex WOULD do alone (phase 5). Read-only; empty unless autonomy is on and earned."""
+    out = []
+    for s in fresh:
+        try:
+            if autonomy.would_act(s):
+                out.append({"namespace": s["namespace"], "action": "pause_workflow", "workflow": s["key"]})
+        except Exception:
+            continue
+    return out
+
+
+def _propose(created: list[tuple[dict, str]]) -> tuple[int, int]:
+    """Phase 5 then phase 4. Where autonomy is switched on AND earned for that client, Cortex does the one protective action itself
+    (logged, undoable). Everything else is queued for a person to approve (CORTEX_PROPOSE=true), at most CORTEX_MAX_PROPOSALS_PER_CYCLE,
+    and each insight is linked to its proposal. A failure here never affects the insights already saved. Returns (acted, proposed)."""
     if not proposals.enabled():
-        return 0
-    made = 0
+        return 0, 0
+    made = acted = 0
     for s, iid in created:
+        if autonomy.enabled() and autonomy.act(s, iid):
+            acted += 1
+            continue
         if made >= proposals.max_per_cycle():
-            break
+            continue
         try:
             aid = proposals.propose(s, iid)
             if aid:
@@ -240,7 +257,7 @@ def _propose(created: list[tuple[dict, str]]) -> int:
                 made += 1
         except Exception as exc:
             logger.warning("Cortex proposal failed for %s (the insight is kept): %s", s["key"], exc)
-    return made
+    return acted, made
 
 
 def decide(insight_id: str, new_status: str, username: str) -> dict | None:
@@ -277,5 +294,5 @@ def status() -> dict:
         last = conn.execute("SELECT * FROM cortex_cycles ORDER BY started_at DESC LIMIT 1").fetchone()
         calls = llm_calls_today(conn)
     from cortex import digest
-    return {"enabled": enabled(), "llm": llm_enabled(), "digest": digest.enabled(), "propose": proposals.enabled(), "interval_min": interval_minutes(), "max_new_per_cycle": max_new(),
+    return {"enabled": enabled(), "llm": llm_enabled(), "digest": digest.enabled(), "propose": proposals.enabled(), "autonomy": autonomy.enabled(), "interval_min": interval_minutes(), "max_new_per_cycle": max_new(),
             "llm_calls_today": calls, "llm_calls_limit": max_llm_calls_per_day(), "insights": counts, "last_cycle": dict(last) if last else None}

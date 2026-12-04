@@ -9,6 +9,9 @@
   GET  /api/v1/cortex/profiles                  admin, operator  every client with its goal, muted types and minimum severity
   PUT  /api/v1/cortex/profiles/<namespace>      admin, operator  body {"goals", "muted_kinds", "min_severity"}; audited
   GET  /api/v1/cortex/suggestions               admin, operator  types people nearly always dismiss, with a prompt to mute (never applied by itself)
+  GET  /api/v1/cortex/autonomy                  admin, operator  what each client has earned, who is opted in, what Cortex did alone
+  PUT  /api/v1/cortex/autonomy/<namespace>      admin            body {"pause_workflow": true|false}; opting in is refused until earned; audited
+  POST /api/v1/cortex/autonomy/<id>/undo        admin, operator  switch the workflow back on; Cortex never acts alone on it again
 
 Clients, viewers and staff see nothing here. See cortex/brain.py for the guarantees.
 """
@@ -18,7 +21,7 @@ from flask import Blueprint, g, jsonify, request
 
 from core.api.limiter import limiter
 from core.auth import require_auth, require_role, require_write
-from cortex import brain, digest, profiles
+from cortex import autonomy, brain, digest, profiles
 
 cortex_bp = Blueprint("cortex", __name__, url_prefix="/api/v1")
 
@@ -131,3 +134,38 @@ def put_profile(namespace):
 @limiter.limit("60 per minute")
 def list_suggestions():
     return jsonify({"suggestions": profiles.suggestions()})
+
+
+@cortex_bp.get("/cortex/autonomy")
+@require_auth
+@require_role("admin", "operator")
+@limiter.limit("60 per minute")
+def get_autonomy():
+    return jsonify(autonomy.overview())
+
+
+@cortex_bp.put("/cortex/autonomy/<namespace>")
+@require_auth
+@require_role("admin")
+@require_write
+@limiter.limit("30 per minute")
+def put_autonomy(namespace):
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or not isinstance(body.get("pause_workflow"), bool):
+        return jsonify({"error": 'Send {"pause_workflow": true or false}'}), 400
+    try:
+        return jsonify(autonomy.set_optin(namespace, "pause_workflow", body["pause_workflow"], g.username))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 409
+
+
+@cortex_bp.post("/cortex/autonomy/<action_id>/undo")
+@require_auth
+@require_role("admin", "operator")
+@require_write
+@limiter.limit("30 per minute")
+def undo_autonomy(action_id):
+    if not _ID.match(action_id):
+        return jsonify({"error": "Not found"}), 404
+    row = autonomy.undo(action_id, g.username)
+    return (jsonify(row), 200) if row else (jsonify({"error": "Not found or already undone"}), 404)

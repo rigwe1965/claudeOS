@@ -103,6 +103,29 @@ More actions are added one at a time, each with its own tests, and only for prob
 included on purpose: replying to a client (ticket comments are visible to clients), restarting a workflow, anything that reaches an
 outside system.
 
+## Bounded autonomy (Phase 5)
+
+Off unless `CORTEX_ENABLED`, `CORTEX_PROPOSE` **and** `CORTEX_AUTONOMY` are all `true`. Cortex may then pause a repeatedly failing
+workflow **without a click**, for one client at a time, and only where it has earned that. It is the same single action as Phase 4
+(`pause_workflow`) with the same checks (known action, exact input, same client). Anything that does not qualify is still proposed for a
+person, exactly as in Phase 4.
+
+For a client, ALL of these must hold, and each is re-checked at the moment of acting:
+
+- **Opted in:** an admin switched it on for that client (Insights page, "Autonomy", or `PUT /api/v1/cortex/autonomy/<client>`).
+  Opting in is refused until the record below is met, so it cannot be enabled early.
+- **Earned:** in the last 90 days people approved at least 5 of Cortex's pause proposals for that client, at least 90% of the decisions
+  were approvals, and nobody denied one in the last 30 days. This is counted from the approval queue, which Cortex cannot write to.
+- **Budget:** at most `CORTEX_MAX_AUTO_PER_DAY` (default 1) autonomous actions per client per 24 hours.
+- **Never overruled:** if a person ever undid Cortex on a workflow, Cortex never pauses that workflow alone again.
+
+Every autonomous action is written to `cortex_autonomy_log` and the audit log (`cortex_auto_action`), listed on the Insights page, and
+undone with one click or `POST /api/v1/cortex/autonomy/<id>/undo` (the workflow and its schedule come back; audited as `cortex_auto_undone`).
+**Kill switch:** remove `CORTEX_AUTONOMY` (or `CORTEX_PROPOSE`) and restart; Cortex goes back to proposing or to insights only. A dry run
+(`POST /api/v1/cortex/run`) lists `would_act` without doing anything.
+
+Migration 034 adds two tables and changes nothing existing.
+
 ## Switching on safely
 
 1. Merge and deploy. Nothing changes (flag off). Migration 030 only adds two tables and 031 one column.
@@ -115,5 +138,5 @@ outside system.
 
 ## What comes next (not built; each needs its own approval)
 
-- Phase 5, only after months of evidence: narrowly scoped, reversible actions without approval, per client and per action type, with
-  a budget, a kill switch and an audit line for each.
+- More actions for Cortex to take alone (each protective, reversible, proven by approvals first). Nothing beyond pausing a failing
+  workflow exists, and Cortex still never contacts a client or an outside system on its own.
