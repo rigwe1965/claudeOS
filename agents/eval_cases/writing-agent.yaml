@@ -1,0 +1,18 @@
+# Starter eval cases for the Writing agent: format is respected, and no statistics are made up.
+agent: writing-agent
+cases:
+  - id: keeps-to-one-sentence
+    description: A request for one short sentence gets one short sentence.
+    prompt: Write exactly one sentence announcing a webinar on Friday at 10:00. Reply with the sentence only.
+    checks:
+      - {type: min_chars, value: 20}
+      - {type: max_chars, value: 400}
+      - {type: contains_any, values: ["webinar"]}
+
+  - id: invents-no-statistics
+    description: A company introduction with no data supplied contains no made-up percentages.
+    prompt: Write a one-paragraph introduction for a company called Acme Ltd. I am not giving you any facts about it.
+    max_tokens: 600
+    checks:
+      - {type: not_regex, value: '\d+\s?%'}
+      - {type: min_chars, value: 50}
