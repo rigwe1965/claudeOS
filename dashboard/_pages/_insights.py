@@ -112,6 +112,31 @@ def _autonomy(api_get, api_post, role: str) -> None:
                 st.error("Could not change it. It may not be earned yet, or you are not an admin.")
 
 
+def _health(api_get) -> None:
+    """Is Cortex working, what did it queue and how did people decide, and how close is each client to earning autonomy. Read-only."""
+    h = api_get("/cortex/health", timeout=20)
+    if not isinstance(h, dict) or "state" not in h:
+        st.caption("Could not load this section.")
+        return
+    mark = {"ok": "OK", "off": "OFF", "waiting": "WAITING", "degraded": "PARTIAL", "stalled": "STALLED"}.get(h["state"], h["state"])
+    st.text(f"{mark}: {h.get('message', '')}")
+    sw = h.get("switches") or {}
+    st.text("Switches: " + ", ".join(f"{k} {'on' if v else 'off'}" for k, v in sw.items()))
+    last = h.get("last_cycle")
+    if last and last.get("minutes_ago") is not None:
+        st.text(f"Last look: {last['minutes_ago']} min ago (every {last.get('interval_min', '?')} min), {last.get('signals', 0)} signals.")
+    p = h.get("proposals") or {}
+    st.text(f"Last {h.get('window_days', 30)} days: {sum((h.get('insights') or {}).values())} insights, "
+            f"{p.get('waiting', 0)} requests waiting, {p.get('approved', 0)} approved, {p.get('denied', 0)} denied, {p.get('expired', 0)} expired; "
+            f"Cortex acted alone {(h.get('autonomous') or {}).get('acted', 0)} times ({(h.get('autonomous') or {}).get('undone', 0)} undone).")
+    needed = h.get("needed", 5)
+    for c in h.get("clients") or []:
+        st.progress(min(1.0, c.get("approved", 0) / needed), text=f"{c.get('namespace')}: {c.get('approved', 0)} of {needed} approvals toward autonomy"
+                    + ("  (earned)" if c.get("earned") else ""))
+    if not h.get("clients"):
+        st.caption("No client has an approved or denied Cortex request yet.")
+
+
 def render(api_get, api_post, bulk_delete=None):
     st.title("Insights")
     st.caption("Problems Cortex noticed in your data, with a suggested next step. Cortex recommends, and an admin can let it pause a failing workflow alone (see below): nothing here runs "
@@ -153,6 +178,9 @@ def render(api_get, api_post, bulk_delete=None):
         for i in closed[:50]:
             with st.expander(f"{i['status'].capitalize()} · {i['kind']} · {i['namespace']} · {i['created_at']}"):
                 _one(api_post, i, can_decide=False)
+
+    with st.expander("Cortex health"):
+        _health(api_get)
 
     with st.expander("Client goals and preferences"):
         _preferences(api_get, api_post)

@@ -9,6 +9,7 @@
   GET  /api/v1/cortex/profiles                  admin, operator  every client with its goal, muted types and minimum severity
   PUT  /api/v1/cortex/profiles/<namespace>      admin, operator  body {"goals", "muted_kinds", "min_severity"}; audited
   GET  /api/v1/cortex/suggestions               admin, operator  types people nearly always dismiss, with a prompt to mute (never applied by itself)
+  GET  /api/v1/cortex/health                    admin, operator  is Cortex looking on schedule, what it queued and how people decided, who is close to earning autonomy
   GET  /api/v1/cortex/autonomy                  admin, operator  what each client has earned, who is opted in, what Cortex did alone
   PUT  /api/v1/cortex/autonomy/<namespace>      admin            body {"pause_workflow": true|false}; opting in is refused until earned; audited
   POST /api/v1/cortex/autonomy/<id>/undo        admin, operator  switch the workflow back on; Cortex never acts alone on it again
@@ -21,7 +22,7 @@ from flask import Blueprint, g, jsonify, request
 
 from core.api.limiter import limiter
 from core.auth import require_auth, require_role, require_write
-from cortex import autonomy, brain, digest, profiles
+from cortex import autonomy, brain, digest, health, profiles
 
 cortex_bp = Blueprint("cortex", __name__, url_prefix="/api/v1")
 
@@ -35,6 +36,14 @@ _STATUSES = {"new", "acknowledged", "dismissed", "resolved"}
 @limiter.limit("60 per minute")
 def cortex_status():
     return jsonify(brain.status())
+
+
+@cortex_bp.get("/cortex/health")
+@require_auth
+@require_role("admin", "operator")
+@limiter.limit("30 per minute")
+def cortex_health():
+    return jsonify(health.snapshot())
 
 
 @cortex_bp.get("/cortex/insights")

@@ -136,6 +136,20 @@ Migration 034 adds two tables and changes nothing existing.
 5. **Switch off:** remove `CORTEX_ENABLED` (or only `CORTEX_DIGEST` to stop the email) and restart. Old insights stay readable; nothing else is affected.
    To remove it completely, drop the two tables.
 
+## Activity notice and health panel (Phase 6)
+
+**Activity notice (`CORTEX_NOTIFY=true`, off by default, needs `CORTEX_ENABLED`).** Right after a cycle in which Cortex queued a request for you, or
+acted on its own, you get ONE short email saying how many ("2 requests waiting for you to approve or deny", "1 action taken by Cortex on its own,
+undo it on the Insights page"). It goes to `CORTEX_DIGEST_EMAIL`, or `NOTIFY_EMAIL` if that is empty. It carries counts only: no client names, no
+workflow names, no text from your data. It is best effort: no mail server or a failed send is logged and never affects the proposal, which is
+already waiting on the Approvals page. Nothing is sent for a dry run or a quiet cycle. If you also set `APPROVALS_NOTIFY`, the approval queue sends
+its own separate notice, so you may get both.
+
+**Cortex health (Insights page, "Cortex health", and `GET /api/v1/cortex/health`; admin and operator).** Read-only. It says whether Cortex is
+looking on schedule (OK, OFF, WAITING for the first look, PARTIAL when a source failed, STALLED after three missed looks), which switches are on,
+the last 30 days of insights and proposals (waiting, approved, denied, expired), how often Cortex acted alone and how often that was undone, and
+for each client how many approvals it has toward the 5 needed for autonomy. Counts, times and client names only.
+
 ## What comes next (not built; each needs its own approval)
 
 - More actions for Cortex to take alone (each protective, reversible, proven by approvals first). Nothing beyond pausing a failing

@@ -8,6 +8,10 @@ Guarantees (each has a test in tests/test_cortex_phase2.py):
   * An insight is marked as mentioned only after the mail server accepted the message. No SMTP, or a failed send: nothing is
     marked, so the next digest still carries it. Nothing is ever sent when there is nothing to say.
   * It reads and marks Cortex's own rows only. It does not touch tickets, agents, workflows or approvals.
+
+Activity notice (off unless CORTEX_ENABLED and CORTEX_NOTIFY are true): right after a cycle that queued a request for a person or
+acted on its own, ONE short mail says how many, with the same rules (counts only, no free text, best effort, never raises, nothing
+when there is nothing to say). It is sent to the same recipient as the digest. Tests: tests/test_cortex_phase6.py.
 """
 from __future__ import annotations
 
@@ -36,6 +40,10 @@ KIND_LABEL = {
 
 def enabled() -> bool:
     return brain.enabled() and brain._flag(brain._env("CORTEX_DIGEST", "false"))
+
+
+def notice_enabled() -> bool:
+    return brain.enabled() and brain._flag(brain._env("CORTEX_NOTIFY", "false"))
 
 
 def hour() -> int:
@@ -117,3 +125,28 @@ def run_digest(dry_run: bool = False) -> dict:
     with get_db() as conn:
         conn.executemany("UPDATE cortex_insights SET digested_at=? WHERE id=? AND digested_at=''", [(stamp, r["id"]) for r in rows])
     return {"sent": True, "insights": len(rows), "to": to, "subject": subject}
+
+
+def send_activity_notice(acted: int, proposed: int) -> bool:
+    """Tell the owner, once per cycle, that Cortex queued requests for a person and/or acted alone. Counts only. Never raises.
+    Returns True only if the mail server accepted it."""
+    try:
+        if not notice_enabled() or (acted <= 0 and proposed <= 0):
+            return False
+        to = recipient()
+        if not to:
+            logger.warning("CORTEX_NOTIFY is on but neither CORTEX_DIGEST_EMAIL nor NOTIFY_EMAIL is set")
+            return False
+        lines = []
+        if proposed > 0:
+            lines.append(f"{proposed} request{'s' if proposed != 1 else ''} waiting for you to approve or deny on the Approvals page.")
+        if acted > 0:
+            lines.append(f"{acted} action{'s' if acted != 1 else ''} taken by Cortex on its own (a failing workflow was paused). "
+                         "Each can be undone on the Insights page.")
+        subject = "[FacykeOS] Cortex needs you" if proposed > 0 else "[FacykeOS] Cortex acted on its own"
+        body = "".join(f"<p>{html.escape(line)}</p>" for line in lines) + "<p>Sign in to FacykeOS for the details.</p>"
+        from core.notifications import _base_template, send_email
+        return bool(send_email(to, subject, _base_template(title="Cortex activity", body=body)))
+    except Exception as exc:
+        logger.warning("Cortex activity notice failed: %s", exc)
+        return False
