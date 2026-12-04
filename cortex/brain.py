@@ -210,6 +210,9 @@ def run_cycle(dry_run: bool = False) -> dict:
                          (new_id(), len(signals), len(fresh), resolved, calls, t_in, t_out, note))
     summary.update(created=0 if dry_run else len(fresh), resolved=resolved, llm_calls=calls, tokens_in=t_in, tokens_out=t_out)
     summary["acted"], summary["proposed"] = (0, 0) if dry_run else _propose(created)
+    if not dry_run and (summary["acted"] or summary["proposed"]):
+        from cortex import digest
+        digest.send_activity_notice(summary["acted"], summary["proposed"])
     if dry_run:
         summary["would_propose"] = _would_propose(fresh)
         summary["would_act"] = _would_act(fresh)
@@ -294,5 +297,5 @@ def status() -> dict:
         last = conn.execute("SELECT * FROM cortex_cycles ORDER BY started_at DESC LIMIT 1").fetchone()
         calls = llm_calls_today(conn)
     from cortex import digest
-    return {"enabled": enabled(), "llm": llm_enabled(), "digest": digest.enabled(), "propose": proposals.enabled(), "autonomy": autonomy.enabled(), "interval_min": interval_minutes(), "max_new_per_cycle": max_new(),
+    return {"enabled": enabled(), "llm": llm_enabled(), "digest": digest.enabled(), "notify": digest.notice_enabled(), "propose": proposals.enabled(), "autonomy": autonomy.enabled(), "interval_min": interval_minutes(), "max_new_per_cycle": max_new(),
             "llm_calls_today": calls, "llm_calls_limit": max_llm_calls_per_day(), "insights": counts, "last_cycle": dict(last) if last else None}
