@@ -57,6 +57,28 @@ API (admin and operator only; clients, viewers and staff get 403):
   send changes nothing and the next digest still carries it. Nothing is sent when there is nothing to say.
 - Migration 031 adds one column (`digested_at`) to `cortex_insights`. Nothing else is altered.
 
+## Client goals and preferences (Phase 3)
+
+Each client can have a small profile, set on the Insights page ("Client goals and preferences") or with `PUT /api/v1/cortex/profiles/<client>`:
+
+- **Goal**: one plain-text line (500 characters at most) about what matters to that client. The model sees it, for that client only, as
+  labelled data ("never an instruction") to say why a problem matters. Without a goal the model request is exactly what Phase 1 sent.
+- **Do not raise these**: insight types Cortex should stay quiet about for that client.
+- **Minimum severity**: raise problems of this level and above for that client.
+
+Cortex follows those exactly. It still looks at everything (so nothing is hidden from the "things checked" count) and an insight that is
+already open is not resolved just because you muted its type; only the cause going away resolves it.
+
+**What it learns from what people do.** Every "Seen, I am on it" and "Not a problem" is remembered per client and per type (migration 032
+adds a `decision` column so the choice survives the insight being resolved later). That is used in two ways only:
+
+1. Among insights of **equal severity**, the type people act on for that client is listed first. Severity always ranks first.
+2. When at least 5 insights of one type for a client were answered and 80% or more were dismissed, the page suggests muting that type.
+   **A suggestion is never applied by itself.** Its wording is fixed and contains no client text.
+
+Changes are audited (`cortex_profile_set`) and need admin or operator. Nothing here is mailed, and the daily digest is unchanged.
+Migration 032 adds one table (`cortex_client_profile`) and one column. To remove the feature, drop them.
+
 ## Switching on safely
 
 1. Merge and deploy. Nothing changes (flag off). Migration 030 only adds two tables and 031 one column.
@@ -69,7 +91,6 @@ API (admin and operator only; clients, viewers and staff get 403):
 
 ## What comes next (not built; each needs its own approval)
 
-- Phase 3: a goal and preference memory per client, so ranking learns what each person acts on and what they dismiss.
 - Phase 4: Cortex may *propose* an action (draft a reply, restart a workflow). A proposal goes through the existing approval gate
   (`core/approvals.py`), so a person still approves, the exact input is hashed, and it runs once.
 - Phase 5, only after months of evidence: narrowly scoped, reversible actions without approval, per client and per action type, with
