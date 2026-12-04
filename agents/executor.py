@@ -106,6 +106,8 @@ def execute(
     start = time.monotonic()
 
     try:
+        from core import usage as _usage
+        _usage.check(namespace)          # no-op unless USAGE_BUDGET_ENFORCE is on and a limit is reached
         import anthropic
         client = _get_client()
         last_exc: Exception = RuntimeError("no attempts made")
@@ -127,6 +129,7 @@ def execute(
                         messages=api_messages,
                         timeout=120.0,
                     )
+                    _usage.record_response(response, namespace=namespace, source="agent", model=model, agent=agent_name, run_id=run_id)
                 break
             except anthropic.APIStatusError as exc:
                 last_exc = exc
@@ -260,6 +263,8 @@ def execute_stream(
 
     Does NOT write to agent_runs (caller manages run_id separately via execute()).
     """
+    from core import usage as _usage
+    _usage.check(namespace)              # no-op unless USAGE_BUDGET_ENFORCE is on and a limit is reached
     mem_context = _build_memory_context(namespace, prompt)
     _ctx_degraded = mem_context.startswith(_CTX_DEG_PREFIX)
     if _ctx_degraded:
@@ -345,6 +350,7 @@ def execute_stream(
         for text_chunk in stream.text_stream:
             yield text_chunk
         final = stream.get_final_message()
+    _usage.record_response(final, namespace=namespace, source="stream", model=model, agent=agent_name)
     yield {
         "_done": True,
         "tokens_in": final.usage.input_tokens,
@@ -708,6 +714,8 @@ def _run_with_tools(
             tools=tool_defs,
             timeout=90.0,
         )
+        from core import usage as _usage
+        _usage.record_response(response, namespace=namespace, source="tool", model=model, agent=agent_name, run_id=run_id)
 
         if response.stop_reason == "end_turn":
             return response, loop_messages
@@ -768,6 +776,7 @@ def _run_with_tools(
                 messages=loop_messages,
                 timeout=90.0,
             )
+            _usage.record_response(final_response, namespace=namespace, source="tool", model=model, agent=agent_name, run_id=run_id)
             return final_response, loop_messages
         except Exception as e:
             logger.warning("Tool loop fallback final call failed: %s", e)

@@ -6,6 +6,8 @@ and eval dimension breakdowns. Powered by the LLM-as-Judge eval system.
 from __future__ import annotations
 
 import json
+from urllib.parse import quote as _quote
+
 import streamlit as st
 from core.models import estimate_cost, model_label, price_per_mtok
 from dashboard.components.brand import PRIMARY, get_theme_vars
@@ -22,6 +24,7 @@ def render(api_get, api_post, bulk_delete=None):
     tabs = ["Quality Scores", "Latency", "Token Cost", "Memory Health"]
     if not is_scoped:
         tabs.append("Namespace Usage")
+        tabs.append("Spend and Limits")
 
     tab_objs = st.tabs(tabs)
     tab_quality  = tab_objs[0]
@@ -29,6 +32,7 @@ def render(api_get, api_post, bulk_delete=None):
     tab_tokens   = tab_objs[2]
     tab_memory   = tab_objs[3]
     tab_ns       = tab_objs[4] if not is_scoped else None
+    tab_spend    = tab_objs[5] if not is_scoped else None
 
     # Fetch run data
     _runs_url = (
@@ -56,6 +60,10 @@ def render(api_get, api_post, bulk_delete=None):
     if tab_ns:
         with tab_ns:
             _render_namespace_usage(runs, _mem_data, tv)
+
+    if tab_spend:
+        with tab_spend:
+            _render_spend(api_get, api_post, role)
 
 
 def _render_quality(runs: list, tv: dict) -> None:
@@ -364,3 +372,53 @@ def _render_namespace_usage(runs: list, mem_data: dict | None, tv: dict) -> None
     p_in, p_out = price_per_mtok()
     st.caption(f"Token pricing: ${p_in:g}/M input, ${p_out:g}/M output (Claude {model_label()}). "
                "Actual costs may vary.")
+
+
+def _render_spend(api_get, api_post, role: str) -> None:
+    """What the model calls cost this month and the monthly limits. Text, bars and tables only; nothing from the data is drawn as HTML."""
+    b = api_get("/usage/budgets", timeout=20)
+    summ = api_get("/usage/summary?days=30", timeout=20)
+    if not isinstance(b, dict) or "system" not in b or not isinstance(summ, dict):
+        st.caption("Could not load this section.")
+        return
+    sw = b.get("settings") or {}
+    st.text("Switches: " + ", ".join(f"{k} {'on' if v else 'off'}" for k, v in sw.items() if k != "warn_pct")
+            + f"  (warning at {sw.get('warn_pct', 80)}%)")
+    if not sw.get("enforce"):
+        st.caption("Limits are shown but not enforced: nothing is paused when a limit is reached. Costs are estimates from list prices.")
+
+    def _bar(st_row: dict, label: str) -> None:
+        if st_row.get("limit_usd"):
+            st.progress(min(1.0, (st_row.get("pct") or 0) / 100),
+                        text=f"{label}: ${st_row['spent_usd']:.2f} of ${st_row['limit_usd']:.2f} this month ({st_row['pct']:.0f}%)")
+        else:
+            st.text(f"{label}: ${st_row.get('spent_usd', 0):.2f} this month, no limit set")
+
+    _bar(b["system"], "Whole system")
+    for c in b.get("clients") or []:
+        _bar(c, str(c.get("namespace")))
+
+    total = summ.get("total") or {}
+    st.text(f"Last {summ.get('days', 30)} days: {total.get('calls', 0)} model calls, "
+            f"{total.get('tokens_in', 0) + total.get('tokens_out', 0):,} tokens, about ${total.get('cost_usd', 0):.2f}.")
+    if summ.get("by_day"):
+        st.bar_chart({r["day"]: r["cost_usd"] for r in summ["by_day"]}, height=160)
+    for title, key, col in (("By model", "by_model", "model"), ("By source", "by_source", "source"),
+                            ("By client", "by_namespace", "namespace"), ("By agent", "by_agent", "agent")):
+        if summ.get(key):
+            st.caption(title)
+            st.dataframe(summ[key], hide_index=True)
+
+    if role != "admin":
+        return
+    st.caption("Set a monthly limit (USD). Leave 0 to remove it. Use * for the whole system.")
+    with st.form("usage_limit_form"):
+        target = st.text_input("Client slug, or *", value="*")
+        amount = st.number_input("Monthly limit in USD (0 removes it)", min_value=0.0, max_value=1_000_000.0, value=0.0, step=5.0)
+        if st.form_submit_button("Save limit"):
+            res = api_post(f"/usage/budgets/{_quote(target.strip(), safe='*')}", {"monthly_usd": amount if amount > 0 else None}, timeout=20, method="PUT")
+            if res:
+                st.success("Saved.")
+                st.rerun()
+            else:
+                st.error("Could not save it. Check the client name and that you are an admin.")

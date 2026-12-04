@@ -130,9 +130,13 @@ def _explain(namespace: str, items: list[dict], goal: str = "") -> tuple[dict, i
         from core.utils import first_text
         payload = [{"fingerprint": fingerprint(s), "severity": s["severity"], "title": s["title"], "detail": s["detail"]}
                    for s in items[:MAX_SIGNALS_TO_MODEL]]
+        from core import usage as _usage
+        if _usage.blocked(namespace):    # over its limit: keep the rule text, skip the model
+            return {}, 0, 0
         resp = _get_client().messages.create(
             model=fast_model(), max_tokens=900, system=_SYSTEM,
             messages=[{"role": "user", "content": json.dumps({"client_goal": goal, "signals": payload} if goal else payload, ensure_ascii=False)}])
+        _usage.record_response(resp, namespace=namespace, source="cortex", model=fast_model())
         usage = getattr(resp, "usage", None)
         t_in, t_out = int(getattr(usage, "input_tokens", 0) or 0), int(getattr(usage, "output_tokens", 0) or 0)
         text = first_text(resp).strip()
