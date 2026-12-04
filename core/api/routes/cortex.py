@@ -6,6 +6,9 @@
   POST /api/v1/cortex/insights/<id>/dismiss     admin, operator  "not a problem"; stays quiet for CORTEX_RESURFACE_H hours
   POST /api/v1/cortex/run                       admin            body {"dry_run": true (default)}; false needs CORTEX_ENABLED=true
   POST /api/v1/cortex/digest                    admin            body {"dry_run": true (default)}; shows the email text; false needs CORTEX_DIGEST=true
+  GET  /api/v1/cortex/profiles                  admin, operator  every client with its goal, muted types and minimum severity
+  PUT  /api/v1/cortex/profiles/<namespace>      admin, operator  body {"goals", "muted_kinds", "min_severity"}; audited
+  GET  /api/v1/cortex/suggestions               admin, operator  types people nearly always dismiss, with a prompt to mute (never applied by itself)
 
 Clients, viewers and staff see nothing here. See cortex/brain.py for the guarantees.
 """
@@ -15,7 +18,7 @@ from flask import Blueprint, g, jsonify, request
 
 from core.api.limiter import limiter
 from core.auth import require_auth, require_role, require_write
-from cortex import brain, digest
+from cortex import brain, digest, profiles
 
 cortex_bp = Blueprint("cortex", __name__, url_prefix="/api/v1")
 
@@ -92,3 +95,39 @@ def run_digest():
     body = request.get_json(silent=True) or {}
     dry_run = body.get("dry_run", True) is not False        # anything but an explicit false is a dry run
     return jsonify(digest.run_digest(dry_run=dry_run))
+
+
+@cortex_bp.get("/cortex/profiles")
+@require_auth
+@require_role("admin", "operator")
+@limiter.limit("60 per minute")
+def list_profiles():
+    return jsonify({"profiles": profiles.list_clients(), "kinds": list(profiles.KINDS), "severities": list(profiles.SEVERITIES),
+                    "goals_cap": profiles.GOALS_CAP})
+
+
+@cortex_bp.put("/cortex/profiles/<namespace>")
+@require_auth
+@require_role("admin", "operator")
+@require_write
+@limiter.limit("30 per minute")
+def put_profile(namespace):
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "Send a JSON object"}), 400
+    muted = body.get("muted_kinds", [])
+    if not isinstance(muted, list) or not isinstance(body.get("goals", ""), str):
+        return jsonify({"error": "goals must be text and muted_kinds a list"}), 400
+    try:
+        row = profiles.set_profile(namespace, body.get("goals", ""), muted, body.get("min_severity", "low"), g.username)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return (jsonify(row), 200) if row else (jsonify({"error": "Unknown client"}), 404)
+
+
+@cortex_bp.get("/cortex/suggestions")
+@require_auth
+@require_role("admin", "operator")
+@limiter.limit("60 per minute")
+def list_suggestions():
+    return jsonify({"suggestions": profiles.suggestions()})

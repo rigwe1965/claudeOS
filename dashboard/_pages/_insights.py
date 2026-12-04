@@ -39,6 +39,40 @@ def _one(api_post, i: dict, can_decide: bool) -> None:
             st.error("Could not update it. Reload the page.")
 
 
+_KIND = {
+    "ticket_overdue": "Tickets past their deadline", "ticket_stale": "Tickets untouched for days", "workflow_failing": "Workflows that keep failing",
+    "agent_errors": "Agents failing often", "agent_quality": "Agents with low answer quality", "approval_expiring": "Agent actions about to expire",
+}
+
+
+def _preferences(api_get, api_post) -> None:
+    """Per-client goal and preferences. They only change what Cortex raises and how it is worded: nothing here acts on a client."""
+    data = api_get("/cortex/profiles", timeout=20)
+    if not data or not data.get("profiles"):
+        st.caption("No clients to set up yet.")
+        return
+    kinds, sevs, cap = data["kinds"], data["severities"], data.get("goals_cap", 500)
+    sug = (api_get("/cortex/suggestions", timeout=20) or {}).get("suggestions", [])
+    for s in sug:
+        st.info(f"{s['namespace']}: {s['text']}")
+    by_slug = {p["namespace"]: p for p in data["profiles"]}
+    slug = st.selectbox("Client", list(by_slug), format_func=lambda k: by_slug[k].get("display_name") or k, key="cx_pref_client")
+    p = by_slug[slug]
+    goals = st.text_area("What matters most to this client", value=p["goals"], max_chars=cap, key=f"cx_goals_{slug}",
+                         help="Plain text. Cortex uses it to explain why a problem matters. It is never run as an instruction.")
+    muted = st.multiselect("Do not raise these for this client", kinds, default=p["muted_kinds"], format_func=lambda k: _KIND.get(k, k),
+                           key=f"cx_muted_{slug}")
+    sev = st.selectbox("Raise problems of this level and above", sevs, index=sevs.index(p["min_severity"]),
+                       format_func=lambda k: {"low": "Everything (low and above)", "medium": "Medium and high only", "high": "High only"}[k],
+                       key=f"cx_sev_{slug}")
+    if st.button("Save preferences", key=f"cx_save_{slug}"):
+        if api_post(f"/cortex/profiles/{slug}", {"goals": goals, "muted_kinds": muted, "min_severity": sev}, timeout=20, method="PUT"):
+            st.toast("Saved.")
+            st.rerun()
+        else:
+            st.error("Could not save. Reload the page.")
+
+
 def render(api_get, api_post, bulk_delete=None):
     st.title("Insights")
     st.caption("Problems Cortex noticed in your data, with a suggested next step. Cortex only recommends: nothing here runs "
@@ -80,6 +114,9 @@ def render(api_get, api_post, bulk_delete=None):
         for i in closed[:50]:
             with st.expander(f"{i['status'].capitalize()} · {i['kind']} · {i['namespace']} · {i['created_at']}"):
                 _one(api_post, i, can_decide=False)
+
+    with st.expander("Client goals and preferences"):
+        _preferences(api_get, api_post)
 
     if role == "admin":
         with st.expander("Admin: preview what Cortex would say now"):
