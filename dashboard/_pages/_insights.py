@@ -75,9 +75,46 @@ def _preferences(api_get, api_post) -> None:
             st.error("Could not save. Reload the page.")
 
 
+def _autonomy(api_get, api_post, role: str) -> None:
+    """Phase 5. What Cortex did on its own (with Undo), and which clients have earned the right. Off unless an admin switched it on."""
+    data = api_get("/cortex/autonomy", timeout=20)
+    if not isinstance(data, dict) or "clients" not in data or "actions" not in data:
+        st.caption("Could not load this section.")
+        return
+    st.caption("Cortex acts alone only if the server switch is on, the client is opted in below, and people approved at least "
+               f"{data.get('needed', 5)} of its past proposals for that client (about {round(data.get('min_share', 0.9) * 100)}% yes, no recent no). "
+               "The only action is pausing a workflow that keeps failing. Every action is listed here and can be undone.")
+    st.text("Autonomy switch on the server: " + ("ON" if data.get("enabled") else "off (CORTEX_AUTONOMY)"))
+    for a in data["actions"]:
+        undone = f"  ·  undone by {a['undone_by']}" if a["undone_at"] else ""
+        st.text(f"{a['acted_at']}  ·  {a['namespace']}  ·  paused {a['target']}{undone}")
+        if not a["undone_at"] and st.button("Undo: switch it back on", key=f"auto_undo_{a['id']}"):
+            if api_post(f"/cortex/autonomy/{a['id']}/undo", {}):
+                st.toast("Switched back on")
+                st.rerun()
+            else:
+                st.error("Could not undo it. Reload the page.")
+    if not data["actions"]:
+        st.caption("Cortex has not acted on its own yet.")
+    if not data["clients"]:
+        st.caption("No client has any approved or denied Cortex proposal yet, so none can earn this.")
+    for c in data["clients"]:
+        line = f"{c['namespace']}: {c['approved']} approved, {c['denied']} denied  ·  " + ("earned" if c["earned"] else "not earned yet")
+        if role != "admin":
+            st.text(line + ("  ·  opted in" if c["opted_in"] else ""))
+            continue
+        want = st.checkbox(line + "  ·  let Cortex pause failing workflows alone", value=c["opted_in"], key=f"auto_{c['namespace']}",
+                           disabled=not c["earned"] and not c["opted_in"])
+        if want != c["opted_in"]:
+            if api_post(f"/cortex/autonomy/{c['namespace']}", {"pause_workflow": want}, timeout=20, method="PUT"):
+                st.rerun()
+            else:
+                st.error("Could not change it. It may not be earned yet, or you are not an admin.")
+
+
 def render(api_get, api_post, bulk_delete=None):
     st.title("Insights")
-    st.caption("Problems Cortex noticed in your data, with a suggested next step. Cortex only recommends: nothing here runs "
+    st.caption("Problems Cortex noticed in your data, with a suggested next step. Cortex recommends, and an admin can let it pause a failing workflow alone (see below): nothing here runs "
                "an agent, sends a message or changes a ticket.")
     role = st.session_state.get("user_role", "viewer")
     if role not in ("admin", "operator"):
@@ -119,6 +156,9 @@ def render(api_get, api_post, bulk_delete=None):
 
     with st.expander("Client goals and preferences"):
         _preferences(api_get, api_post)
+
+    with st.expander("Autonomy: what Cortex did on its own"):
+        _autonomy(api_get, api_post, role)
 
     if role == "admin":
         with st.expander("Admin: preview what Cortex would say now"):
