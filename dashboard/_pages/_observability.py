@@ -26,6 +26,7 @@ def render(api_get, api_post, bulk_delete=None):
         tabs.append("Namespace Usage")
         tabs.append("Spend and Limits")
         tabs.append("Agent Evals")
+        tabs.append("Client Reports")
 
     tab_objs = st.tabs(tabs)
     tab_quality  = tab_objs[0]
@@ -35,6 +36,7 @@ def render(api_get, api_post, bulk_delete=None):
     tab_ns       = tab_objs[4] if not is_scoped else None
     tab_spend    = tab_objs[5] if not is_scoped else None
     tab_evals    = tab_objs[6] if not is_scoped else None
+    tab_reports  = tab_objs[7] if not is_scoped else None
 
     # Fetch run data
     _runs_url = (
@@ -69,6 +71,9 @@ def render(api_get, api_post, bulk_delete=None):
     if tab_evals:
         with tab_evals:
             _render_evals(api_get, api_post, role)
+    if tab_reports:
+        with tab_reports:
+            _render_client_reports(api_get, api_post, role)
 
 
 def _render_quality(runs: list, tv: dict) -> None:
@@ -496,4 +501,67 @@ def _render_evals(api_get, api_post, role: str) -> None:
                 st.text("Error: " + r["error"])
             if r.get("output"):
                 st.text_area("Answer", r["output"], height=160, disabled=True, key=f"evals_out_{r['id']}")
+
+
+def _render_client_reports(api_get, api_post, role: str) -> None:
+    """Per-client work summaries that wait for approval before anything is emailed. Text and tables only; nothing from the data is drawn as HTML."""
+    data = api_get("/client-reports/settings", timeout=20)
+    if not isinstance(data, dict) or "enabled" not in data:
+        st.caption("Could not load this section.")
+        return
+    if not data["enabled"]:
+        st.info("Client reports are switched off. When on, FacykeOS drafts a plain summary of the work done for a client (finished tasks, saved "
+                "deliverables, scheduled routines) on a schedule you choose. Nothing is emailed until you approve the draft on the Approvals page. "
+                "An admin switches them on with CLIENT_REPORTS=true (see docs/CLIENT_REPORTS.md).")
+        return
+    st.caption("A draft is built from this client's own records only (no model call, no costs, no error details) and waits on the Approvals page. "
+               "Nothing is emailed until you approve it, and an unanswered draft is never sent.")
+    clients = data.get("clients") or []
+    if not clients:
+        st.caption("There are no clients yet.")
+        return
+    day_names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    st.dataframe([{"Client": c["namespace"], "On": "yes" if c["enabled"] else "no", "How often": c["frequency"],
+                   "Day": (day_names[c["send_day"]] if c["frequency"] == "weekly" and 0 <= c["send_day"] <= 6 else f"day {c['send_day']}"),
+                   "From hour": c["hour"], "Sent to": c["recipient"] or ""} for c in clients], hide_index=True)
+    name = st.selectbox("Client", [c["namespace"] for c in clients], key="cr_client")
+    cur = next(c for c in clients if c["namespace"] == name)
+    q = _quote(name, safe="")
+    if st.button("Preview the next report", key="cr_preview"):
+        pv = api_get(f"/client-reports/{q}/preview", timeout=30)
+        if isinstance(pv, dict):
+            if pv.get("nothing_to_report"):
+                st.info(f"Nothing to report for {pv.get('period', 'the last period')}: no finished work for this client. No draft would be made.")
+            else:
+                st.text("Subject: " + pv.get("subject", ""))
+                st.code(pv.get("body", ""), language="text", wrap_lines=True)
+        else:
+            st.error("Could not build the preview.")
+    if role == "admin":
+        with st.form("cr_settings_form"):
+            on = st.checkbox("Send a report for this client", value=bool(cur["enabled"]))
+            freq = st.selectbox("How often", ["weekly", "monthly"], index=0 if cur["frequency"] == "weekly" else 1)
+            day = st.number_input("Day (weekly: 0 = Monday to 6 = Sunday; monthly: 1 to 28)", min_value=0, max_value=28, value=int(cur["send_day"]), step=1)
+            hour = st.number_input("From which hour (0 to 23, this computer's time zone)", min_value=0, max_value=23, value=int(cur["hour"]), step=1)
+            to = st.text_input("Email the approved report to", value=cur["recipient"], max_chars=254)
+            if st.form_submit_button("Save"):
+                res = api_post(f"/client-reports/settings/{q}", {"enabled": on, "frequency": freq, "send_day": int(day), "hour": int(hour), "recipient": to.strip()},
+                               timeout=20, method="PUT")
+                if res:
+                    st.success("Saved.")
+                    st.rerun()
+                else:
+                    st.error("Could not save it. Check the address, that the day fits (weekly 0 to 6, monthly 1 to 28), and that you are an admin.")
+        if st.button("Draft the last period now", key="cr_now"):
+            res = api_post(f"/client-reports/{q}/generate", {}, timeout=30)
+            if res and res.get("status") == "queued":
+                st.success("Drafted. Open the Approvals page to read it and send it.")
+            elif res and res.get("status") == "skipped":
+                st.info(res.get("note") or "Nothing to report for that period.")
+            else:
+                st.error("Could not draft it. Set a recipient first, or a report for this period may already be waiting or sent.")
+    reps = (api_get(f"/client-reports?namespace={q}&limit=15", timeout=20) or {}).get("reports") or []
+    if reps:
+        st.caption("Recent drafts")
+        st.dataframe([{"Drafted": r["created_at"], "Status": r["status"], "Subject": r["subject"], "Note": r["note"]} for r in reps], hide_index=True)
 

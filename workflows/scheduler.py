@@ -59,6 +59,7 @@ def init_scheduler() -> BackgroundScheduler:
         _register_cleanup_job(_scheduler)
         _register_cortex_job(_scheduler)
         _register_cortex_digest_job(_scheduler)
+        _register_client_reports_job(_scheduler)
         _register_timezone_watch(_scheduler)
         return _scheduler
 
@@ -72,6 +73,7 @@ def _register_all(sched: BackgroundScheduler) -> None:
     _register_cleanup_job(sched)
     _register_cortex_job(sched)
     _register_cortex_digest_job(sched)
+    _register_client_reports_job(sched)
 
 
 def _register_timezone_watch(sched: BackgroundScheduler) -> None:
@@ -352,6 +354,35 @@ def _register_cortex_digest_job(sched: BackgroundScheduler) -> None:
         logger.info("Cortex digest job registered (daily at %02d:00 %s)", digest.hour(), _get_tz())
     except Exception as e:
         logger.error("Cortex digest job not registered: %s", e)
+
+
+def _register_client_reports_job(sched: BackgroundScheduler) -> None:
+    """Hourly check that drafts a client report for each switched-on client whose day and hour have come (core/client_reports.py).
+    Registered ONLY when CLIENT_REPORTS is true. The job only queues drafts for approval; it never emails anything."""
+    try:
+        from core import client_reports
+        if not client_reports.enabled():
+            return
+        sched.add_job(
+            _run_client_reports_job,
+            trigger=CronTrigger(minute=7, timezone=_get_tz()),
+            id="claudeos_client_reports",
+            name="Client reports (hourly check)",
+            replace_existing=True,
+        )
+        logger.info("Client reports job registered (hourly, %s)", _get_tz())
+    except Exception as e:
+        logger.error("Client reports job not registered: %s", e)
+
+
+def _run_client_reports_job() -> None:
+    try:
+        from core import client_reports
+        n = client_reports.scheduled_tick()
+        if n:
+            logger.info("Client reports: %d draft(s) waiting for approval", n)
+    except Exception as e:
+        logger.error("Client reports job failed: %s", e)
 
 
 def _run_cortex_digest_job() -> None:

@@ -17,8 +17,15 @@ def _one(api_post, a: dict, can_decide: bool) -> None:
     aid = a["id"]
     st.text(f"{a['tool_name']}   ·   client: {a['namespace']}   ·   agent: {a['agent_name'] or '(unknown)'}")
     st.caption(f"Asked {a['requested_at']}  ·  expires {a['expires_at']}  ·  status: {_STATUS.get(a['status'], a['status'])}")
-    st.markdown("**Exactly what would run**")
-    st.code(json.dumps(a["tool_input"], indent=2, ensure_ascii=False), language="json", wrap_lines=True)
+    if a.get("server") == "@reports" and isinstance(a.get("tool_input"), dict):      # a client report: show the email as the client will read it
+        ti = a["tool_input"]
+        st.markdown("**This email will be sent once, exactly as shown**")
+        st.text(f"To: {ti.get('to', '')}")
+        st.text(f"Subject: {ti.get('subject', '')}")
+        st.code(str(ti.get("body", "")), language="text", wrap_lines=True)
+    else:
+        st.markdown("**Exactly what would run**")
+        st.code(json.dumps(a["tool_input"], indent=2, ensure_ascii=False), language="json", wrap_lines=True)
     st.text("Input hash (SHA-256): " + a["input_hash"])
     if a["status"] != "pending":
         who = f"{a['decided_by']} at {a['decided_at']}" if a["decided_by"] else ""
@@ -32,7 +39,7 @@ def _one(api_post, a: dict, can_decide: bool) -> None:
         return
     note = st.text_input("Note (optional)", max_chars=500, key=f"appr_note_{aid}")
     c1, c2, _ = st.columns([1, 1, 4])
-    if c1.button("Approve and run it once", type="primary", key=f"appr_yes_{aid}"):
+    if c1.button("Send it once" if a.get("server") == "@reports" else "Approve and run it once", type="primary", key=f"appr_yes_{aid}"):
         res = api_post(f"/approvals/{aid}/approve", {"input_hash": a["input_hash"], "note": note}, timeout=90)
         if res:
             st.toast("Done" if res.get("status") == "executed" else f"Result: {_STATUS.get(res.get('status'), res.get('status'))}")
