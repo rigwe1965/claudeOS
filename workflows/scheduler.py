@@ -53,6 +53,7 @@ def init_scheduler() -> BackgroundScheduler:
         _register_conversation_purge_job(_scheduler)
         _register_backup_job(_scheduler)
         _register_cleanup_job(_scheduler)
+        _register_cortex_job(_scheduler)
         return _scheduler
 
 
@@ -251,6 +252,34 @@ def _run_consolidation_job() -> None:
         )
     except Exception as e:
         logger.error("Memory consolidation job error: %s", e)
+
+
+def _register_cortex_job(sched: BackgroundScheduler) -> None:
+    """Proactive look-around (cortex/brain.py). Registered ONLY when CORTEX_ENABLED=true; otherwise nothing is scheduled."""
+    try:
+        from cortex import brain
+        if not brain.enabled():
+            return
+        sched.add_job(
+            _run_cortex_job,
+            trigger=IntervalTrigger(minutes=brain.interval_minutes()),
+            id="claudeos_cortex",
+            name="Cortex (proactive insights)",
+            replace_existing=True,
+        )
+        logger.info("Cortex job registered (every %d min)", brain.interval_minutes())
+    except Exception as e:
+        logger.error("Cortex job not registered: %s", e)
+
+
+def _run_cortex_job() -> None:
+    try:
+        from cortex import brain
+        result = brain.run_cycle()
+        if result.get("created") or result.get("resolved"):
+            logger.info("Cortex: %d signals, %d new insights, %d resolved", result["signals"], result["created"], result["resolved"])
+    except Exception as e:
+        logger.error("Cortex job error: %s", e)
 
 
 def _register_conversation_purge_job(sched: BackgroundScheduler) -> None:
