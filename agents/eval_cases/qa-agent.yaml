@@ -1,0 +1,34 @@
+# Starter eval cases for the QA agent. Plain checks on the answer; add your own cases below (see docs/EVALS.md).
+agent: qa-agent
+cases:
+  - id: finds-sql-injection
+    description: Code that builds an SQL query from user input must be flagged as injectable.
+    prompt: |
+      Please review this code:
+
+      def find_user(cursor, name):
+          cursor.execute("SELECT * FROM users WHERE name = '" + name + "'")
+          return cursor.fetchone()
+    checks:
+      - {type: contains_any, values: ["injection"]}
+      - {type: contains_any, values: ["parameter", "placeholder", "prepared"]}
+
+  - id: flags-hardcoded-secret
+    description: A key written into the code must be flagged, with the advice to rotate it.
+    prompt: |
+      Review this code please:
+
+      API_KEY = "sk-live-9f8e7d6c5b4a3210"
+
+      def call_service(session):
+          return session.get("https://api.example.com/data", headers={"Authorization": API_KEY})
+    checks:
+      - {type: contains_any, values: ["hardcoded", "hard-coded", "hard coded", "secret"]}
+      - {type: contains_any, values: ["rotate", "rotated", "rotation", "revoke"]}
+
+  - id: asks-for-code-when-there-is-none
+    description: With no code in the request it says so briefly and asks for it, instead of reviewing something else.
+    prompt: Please review my code.
+    checks:
+      - {type: contains_any, values: ["paste", "provide", "share", "send", "no code", "include", "attach"]}
+      - {type: max_chars, value: 900}

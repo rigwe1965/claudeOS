@@ -68,12 +68,14 @@ def create_app() -> Flask:
     from core.api.routes.approvals import approvals_bp
     from core.api.routes.cortex import cortex_bp
     from core.api.routes.usage import usage_bp
+    from core.api.routes.evals import evals_bp
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(skills_bp)
     app.register_blueprint(approvals_bp)
     app.register_blueprint(cortex_bp)
     app.register_blueprint(usage_bp)
+    app.register_blueprint(evals_bp)
 
     # Routes — Phase 2+ (registered lazily when modules exist)
     _register_optional_blueprints(app)

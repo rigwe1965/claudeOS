@@ -25,6 +25,7 @@ def render(api_get, api_post, bulk_delete=None):
     if not is_scoped:
         tabs.append("Namespace Usage")
         tabs.append("Spend and Limits")
+        tabs.append("Agent Evals")
 
     tab_objs = st.tabs(tabs)
     tab_quality  = tab_objs[0]
@@ -33,6 +34,7 @@ def render(api_get, api_post, bulk_delete=None):
     tab_memory   = tab_objs[3]
     tab_ns       = tab_objs[4] if not is_scoped else None
     tab_spend    = tab_objs[5] if not is_scoped else None
+    tab_evals    = tab_objs[6] if not is_scoped else None
 
     # Fetch run data
     _runs_url = (
@@ -64,6 +66,9 @@ def render(api_get, api_post, bulk_delete=None):
     if tab_spend:
         with tab_spend:
             _render_spend(api_get, api_post, role)
+    if tab_evals:
+        with tab_evals:
+            _render_evals(api_get, api_post, role)
 
 
 def _render_quality(runs: list, tv: dict) -> None:
@@ -422,3 +427,73 @@ def _render_spend(api_get, api_post, role: str) -> None:
                 st.rerun()
             else:
                 st.error("Could not save it. Check the client name and that you are an admin.")
+
+
+def _render_evals(api_get, api_post, role: str) -> None:
+    """Run an agent's saved test questions and see how it scored against the last run. Text and tables only."""
+    data = api_get("/evals/agents", timeout=20)
+    if not isinstance(data, dict) or "settings" not in data:
+        st.caption("Could not load this section.")
+        return
+    sw = data["settings"]
+    if not sw.get("enabled"):
+        st.info("Agent evals are switched off. They run an agent's saved test questions and score the answers, so you can tell whether a change "
+                "made an agent worse. Nothing runs by itself and each run costs a little. An admin switches them on with AGENT_EVALS=true "
+                "(see docs/EVALS.md).")
+        return
+    st.caption(f"A run sends each saved question to the agent's model once (no tools, no client data) and checks the answers. It uses the model and costs "
+               f"money: the most a run can cost is shown first. Limits: {sw['max_cases_per_run']} questions per run, {sw['max_cases_per_day']} per day.")
+    agents = data.get("agents") or []
+    if not agents:
+        st.caption("No agent has test questions yet. Add a file in agents/eval_cases/ (see docs/EVALS.md).")
+        return
+    st.dataframe([{"Agent": a["agent"], "Questions": a["cases"],
+                   "Last result": (f"{a['last_run']['pass_rate']}% passed ({a['last_run']['status']})" if a.get("last_run") and a["last_run"].get("pass_rate") is not None
+                                   else (a["last_run"]["status"] if a.get("last_run") else "never run")),
+                   "Problem": a.get("problem") or ""} for a in agents], hide_index=True)
+    name = st.selectbox("Agent", [a["agent"] for a in agents], key="evals_agent")
+    est = api_get(f"/evals/estimate?agent={_quote(name, safe='')}", timeout=20)
+    if isinstance(est, dict) and "cases" in est:
+        st.text(f"{est['cases']} questions on {est['model']}: at most about ${est['max_cost_usd']:.2f}, usually well under.")
+    if role == "admin":
+        ok = st.checkbox("I understand this makes real model calls and costs money", key="evals_confirm")
+        if st.button("Run evals", disabled=not ok, key="evals_run"):
+            res = api_post("/evals/runs", {"agent": name, "confirm": True}, timeout=30)
+            if res and res.get("run_id"):
+                st.success("Started. It takes about a minute. Press Refresh to see the result.")
+            else:
+                st.error("Could not start it. A run may already be in progress, or a spending or daily limit was reached.")
+    st.button("Refresh", key="evals_refresh")
+    runs = (api_get(f"/evals/runs?agent={_quote(name, safe='')}&limit=10", timeout=20) or {}).get("runs") or []
+    if not runs:
+        st.caption("No runs yet for this agent.")
+        return
+    st.dataframe([{"Started": r["started_at"], "Status": r["status"], "Passed": r["passed"], "Failed": r["failed"], "Errors": r["errors"],
+                   "Pass rate": (f"{r['pass_rate']}%" if r.get("pass_rate") is not None else ""), "Cost $": round(r["cost_usd"], 3),
+                   "Model": r["model"]} for r in runs], hide_index=True)
+    detail = api_get(f"/evals/runs/{_quote(runs[0]['id'], safe='')}", timeout=20)
+    if not isinstance(detail, dict):
+        return
+    st.markdown(f"**Latest run: {detail['status']}**" + (f" ({detail['note']})" if detail.get("note") else ""))
+    cmp = detail.get("comparison")
+    if cmp:
+        bits = []
+        if cmp["regressed"]:
+            bits.append("got worse: " + ", ".join(cmp["regressed"]))
+        if cmp["fixed"]:
+            bits.append("fixed: " + ", ".join(cmp["fixed"]))
+        if cmp["agent_changed"]:
+            bits.append("the agent's prompt or settings changed since the last run")
+        if cmp["model_changed"]:
+            bits.append("the model changed since the last run")
+        (st.warning if cmp["regressed"] else st.text)("Compared with the run before: " + ("; ".join(bits) if bits else "no change."))
+    for r in detail.get("results") or []:
+        icon = {"pass": "PASS", "fail": "FAIL", "error": "ERROR", "skipped": "SKIPPED"}.get(r["status"], r["status"])
+        with st.expander(f"{icon}  {r['case_id']}"):
+            for f in r.get("failures") or []:
+                st.text("Check failed: " + f)
+            if r.get("error"):
+                st.text("Error: " + r["error"])
+            if r.get("output"):
+                st.text_area("Answer", r["output"], height=160, disabled=True, key=f"evals_out_{r['id']}")
+
