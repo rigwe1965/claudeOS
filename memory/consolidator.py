@@ -151,6 +151,9 @@ def _consolidate_cluster(namespace: str, category: str, entries: list[dict], sta
             f"{bullet_list}"
         )
 
+        from core import usage as _usage
+        if _usage.blocked(namespace):    # over its limit: skip this summary, nothing is lost
+            return
         client = _get_client()
         response = client.messages.create(
             model=fast_model(),
@@ -158,6 +161,7 @@ def _consolidate_cluster(namespace: str, category: str, entries: list[dict], sta
             messages=[{"role": "user", "content": summary_prompt}],
             timeout=20.0,
         )
+        _usage.record_response(response, namespace=namespace, source="consolidation", model=fast_model())
         summary = first_text(response).strip()
         if not summary:
             return

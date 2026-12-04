@@ -88,6 +88,16 @@ def _do_evaluate(run_id: str, prompt: str, output_text: str, context: str) -> No
         from core.utils import utcnow_str
 
         client = _get_client()
+        from core import usage as _usage
+        _ns = ""
+        try:
+            with get_db() as _c:
+                _row = _c.execute("SELECT namespace FROM agent_runs WHERE id=?", (run_id,)).fetchone()
+            _ns = (_row["namespace"] if _row else "") or ""
+        except Exception:
+            pass
+        if _usage.blocked(_ns):          # over its limit: skip the judge, the run itself is unaffected
+            return
         eval_prompt = _EVAL_PROMPT.format(
             prompt=prompt[:1500],
             context=(context or "No context injected")[:_CONTEXT_CHARS],
@@ -100,6 +110,7 @@ def _do_evaluate(run_id: str, prompt: str, output_text: str, context: str) -> No
             messages=[{"role": "user", "content": eval_prompt}],
             timeout=30.0,
         )
+        _usage.record_response(response, namespace=_ns, source="eval", model=fast_model(), run_id=run_id)
         raw = first_text(response).strip() or "{}"
 
         # Strip markdown fences if present
