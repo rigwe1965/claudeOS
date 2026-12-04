@@ -611,7 +611,7 @@ _CLIENT_SCHEMA = [
     ("client.brand_colors",   "preference", "Brand Colors",          "Primary hex color(s), e.g. #8A6400"),
     ("client.tone",           "preference", "Communication Tone",    "formal / casual / technical"),
     ("client.language",       "preference", "Language",              "Preferred language for responses"),
-    ("client.timezone",       "preference", "Timezone",              "e.g. Africa/Lagos, Europe/London"),
+    ("client.timezone",       "preference", "Timezone",              "e.g. Europe/Berlin, America/New_York"),
     ("client.avoid",          "preference", "Avoid",                 "Topics or styles agents should avoid"),
     ("client.sla_tier",       "fact",       "Default SLA Tier",      "P1 / P2 / P3 / P4"),
 ]

@@ -1,14 +1,13 @@
 id: wf-morning-briefing-001
 name: morning-briefing
 display_name: "Morning Briefing"
-description: "Daily 07:00 WAT briefing — synthesizes overnight context into actionable brief"
+description: "Daily 07:00 briefing — synthesizes overnight context into actionable brief"
 trigger_type: schedule
 trigger_spec:
   type: cron
   day_of_week: "mon-fri"
   hour: 7
   minute: 0
-  timezone: "Africa/Lagos"
 namespace: global
 enabled: true
 steps:

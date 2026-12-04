@@ -498,12 +498,12 @@ version: "1.0.0"
 
 Create these 7 workflow YAML files in `workflows/definitions/`:
 
-1. `01-morning-briefing.yaml` — Daily morning briefing (Mon–Fri 7:00 WAT)
+1. `01-morning-briefing.yaml` — Daily morning briefing (Mon–Fri 7:00)
 2. `02-memory-curation.yaml` — Weekly memory cleanup (Sunday midnight)
 3. `03-research-digest.yaml` — Weekly research summary
-4. `04-client-report.yaml` — Weekly client reports (Friday 17:00 WAT)
+4. `04-client-report.yaml` — Weekly client reports (Friday 17:00)
 5. `05-analysis-run.yaml` — Scheduled analytics
-6. `06-qa-sweep.yaml` — Quality checks (Mon–Fri 6:00 WAT)
+6. `06-qa-sweep.yaml` — Quality checks (Mon–Fri 6:00)
 7. `07-meta-orchestrate.yaml` — Manual meta-orchestration (3 steps: plan → research → summary)
 
 Update namespace in all workflow definitions from `global` to `CLIENT_NAMESPACE` where appropriate.
