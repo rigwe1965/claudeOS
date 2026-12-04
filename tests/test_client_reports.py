@@ -114,7 +114,8 @@ def test_settings_for_an_unknown_client_and_the_audit_never_holds_the_address(rp
 
 # ---- the period ------------------------------------------------------------------------------------------------------
 
-def test_the_week_and_the_month_are_whole_days_in_the_local_zone():
+def test_the_week_and_the_month_are_whole_days_in_the_local_zone(monkeypatch):
+    monkeypatch.setattr(tz, "effective", lambda refresh=False: BERLIN)        # the computer's own zone must not matter
     now = datetime(2026, 12, 4, 10, 0, tzinfo=timezone.utc)             # a Friday
     w = cr.period_for("weekly", now)
     assert (w["start"], w["end"]) == ("2026-11-26 23:00:00", "2026-12-03 23:00:00")      # Berlin midnight is 23:00 UTC in winter
@@ -123,12 +124,14 @@ def test_the_week_and_the_month_are_whole_days_in_the_local_zone():
     assert (m["start"], m["end"]) == ("2026-10-31 23:00:00", "2026-11-30 23:00:00") and m["label"] == "01 November 2026 to 30 November 2026"
 
 
-def test_a_week_that_crosses_the_clock_change_still_starts_and_ends_at_local_midnight():
+def test_a_week_that_crosses_the_clock_change_still_starts_and_ends_at_local_midnight(monkeypatch):
+    monkeypatch.setattr(tz, "effective", lambda refresh=False: BERLIN)        # the computer's own zone must not matter
     w = cr.period_for("weekly", datetime(2026, 10, 28, 10, 0, tzinfo=timezone.utc))      # Berlin changes clocks on 25 October
     assert (w["start"], w["end"]) == ("2026-10-20 22:00:00", "2026-10-27 23:00:00")
 
 
-def test_the_january_month_reaches_back_over_the_new_year():
+def test_the_january_month_reaches_back_over_the_new_year(monkeypatch):
+    monkeypatch.setattr(tz, "effective", lambda refresh=False: BERLIN)        # the computer's own zone must not matter
     m = cr.period_for("monthly", datetime(2027, 1, 10, 10, 0, tzinfo=timezone.utc))
     assert m["label"] == "01 December 2026 to 31 December 2026"
 
