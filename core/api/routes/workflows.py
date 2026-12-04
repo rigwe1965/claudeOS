@@ -76,6 +76,23 @@ def trigger_workflow(name: str):
     return jsonify({"run_id": run_id, "status": "running", "workflow": name}), 202
 
 
+@workflows_bp.post("/<name>/dry-run")
+@require_api_key
+@require_role("admin", "operator")
+@limiter.limit("30 per minute")
+def dry_run_workflow(name: str):
+    """Check what a run would do. No model call, no run record, no cost."""
+    from workflows.registry import get_by_name
+    from workflows.dryrun import dry_run
+
+    wf = get_by_name(name)
+    if not wf or not _wf_visible(wf):
+        return jsonify({"error": "Workflow not found"}), 404
+    body = request.get_json(silent=True) or {}
+    context = body.get("context") if isinstance(body.get("context"), dict) else {}
+    return jsonify(dry_run(wf, context, body.get("namespace")))
+
+
 @workflows_bp.get("/<name>/runs")
 @require_api_key
 @require_role("admin", "operator", "client", "viewer")
