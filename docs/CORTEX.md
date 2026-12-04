@@ -5,6 +5,7 @@ deserves attention, and tells a person in one or two sentences, with a suggested
 
 **Cortex only recommends. It cannot act.** It has no code path that runs an agent, calls a connector or edits a ticket. The only
 thing it ever sends is the optional daily digest email (Phase 2), which carries counts and fixed labels, never client text.
+From Phase 4 it may also *propose* one narrow action, but a person must approve it on the Approvals page (off by default).
 Tests enforce this. It is **off by default**: with `CORTEX_ENABLED` unset, nothing is scheduled, nothing is written, and
 FacykeOS behaves exactly as before.
 
@@ -79,6 +80,29 @@ adds a `decision` column so the choice survives the insight being resolved later
 Changes are audited (`cortex_profile_set`) and need admin or operator. Nothing here is mailed, and the daily digest is unchanged.
 Migration 032 adds one table (`cortex_client_profile`) and one column. To remove the feature, drop them.
 
+## Proposals through the approval gate (Phase 4)
+
+Off unless `CORTEX_ENABLED=true` **and** `CORTEX_PROPOSE=true`. When a workflow keeps failing, Cortex can put one request in the
+**existing Approvals queue**: "pause workflow `x`". It does not pause anything itself.
+
+- **A person decides.** The request shows exactly what would run. An admin or operator must approve it with the hash they saw
+  (`POST /api/v1/approvals/<id>/approve`), and only then is the workflow switched off. Cortex has no way to approve: tests fail if any
+  code in `cortex/` calls the approval decision.
+- **The gate's rules apply unchanged**: the stored input is hashed and re-checked, it runs once, it expires unanswered after
+  `APPROVALS_TTL_H`, the queue is capped per client (`APPROVALS_MAX_PENDING`), and each step is audited. Cortex adds its own cap,
+  `CORTEX_MAX_PROPOSALS_PER_CYCLE` (default 3), and never queues the same proposal twice while one is waiting.
+- **Re-checked before it runs**: the action is known, the stored input has exactly the expected fields, the workflow still exists and
+  belongs to **the same client** the proposal was made for. A proposal for one client can never pause another client's workflow.
+- **One action, protective and reversible**: `pause_workflow` sets the workflow to disabled and removes its schedule. Nothing is deleted
+  or edited. Undo: `PATCH /api/v1/workflows/<name>` with `{"enabled": true}`.
+- **Kill switch**: set `CORTEX_PROPOSE` off and restart; proposals already waiting then refuse to run ("switched off").
+- The insight shows "A proposed fix is on the Approvals page". A dry run (`POST /cortex/run`) lists `would_propose` and writes nothing.
+- Migration 033 adds one column (`proposal_id`) to `cortex_insights`. The queue itself needs no change.
+
+More actions are added one at a time, each with its own tests, and only for problems where the fix is internal and reversible. Not
+included on purpose: replying to a client (ticket comments are visible to clients), restarting a workflow, anything that reaches an
+outside system.
+
 ## Switching on safely
 
 1. Merge and deploy. Nothing changes (flag off). Migration 030 only adds two tables and 031 one column.
@@ -91,7 +115,5 @@ Migration 032 adds one table (`cortex_client_profile`) and one column. To remove
 
 ## What comes next (not built; each needs its own approval)
 
-- Phase 4: Cortex may *propose* an action (draft a reply, restart a workflow). A proposal goes through the existing approval gate
-  (`core/approvals.py`), so a person still approves, the exact input is hashed, and it runs once.
 - Phase 5, only after months of evidence: narrowly scoped, reversible actions without approval, per client and per action type, with
   a budget, a kill switch and an audit line for each.
