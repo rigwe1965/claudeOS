@@ -25,12 +25,16 @@ _lock = threading.Lock()
 _pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="wf-worker")
 
 
+_active_tz: str = ""
+
+
 def _get_tz() -> str:
+    """The zone jobs run in: this computer's own, or SCHEDULER_TIMEZONE when set (see core/tz.py). Never a guessed country."""
     try:
-        from core.config import get_settings
-        return get_settings().SCHEDULER_TIMEZONE
+        from core import tz as _tz
+        return _tz.effective()
     except Exception:
-        return "Africa/Lagos"
+        return "UTC"
 
 
 def init_scheduler() -> BackgroundScheduler:
@@ -38,14 +42,14 @@ def init_scheduler() -> BackgroundScheduler:
     with _lock:
         if _scheduler is not None and _scheduler.running:
             return _scheduler
-        from core.config import get_settings
-        tz = get_settings().SCHEDULER_TIMEZONE
+        global _active_tz
+        tz = _active_tz = _get_tz()
         _scheduler = BackgroundScheduler(
             job_defaults={"coalesce": True, "max_instances": 1, "misfire_grace_time": 300},
             timezone=tz,
         )
         _scheduler.start()
-        logger.info("APScheduler started")
+        logger.info("APScheduler started (time zone %s)", tz)
         _load_scheduled_workflows()
         _register_reminder_job(_scheduler)
         _register_sync_job(_scheduler)
@@ -55,7 +59,47 @@ def init_scheduler() -> BackgroundScheduler:
         _register_cleanup_job(_scheduler)
         _register_cortex_job(_scheduler)
         _register_cortex_digest_job(_scheduler)
+        _register_timezone_watch(_scheduler)
         return _scheduler
+
+
+def _register_all(sched: BackgroundScheduler) -> None:
+    """(Re)register every job that carries a time zone. Safe to repeat: each one replaces its own job."""
+    _load_scheduled_workflows()
+    _register_consolidation_job(sched)
+    _register_conversation_purge_job(sched)
+    _register_backup_job(sched)
+    _register_cleanup_job(sched)
+    _register_cortex_job(sched)
+    _register_cortex_digest_job(sched)
+
+
+def _register_timezone_watch(sched: BackgroundScheduler) -> None:
+    """Every 15 minutes: if the computer's time zone changed (you travelled, the clock moved), move every job to it. Does nothing when
+    SCHEDULER_TIMEZONE pins a zone, because that zone never changes."""
+    sched.add_job(
+        _timezone_watch,
+        trigger=IntervalTrigger(minutes=15),
+        id="claudeos_timezone_watch",
+        name="Time zone watch",
+        replace_existing=True,
+    )
+
+
+def _timezone_watch() -> None:
+    global _active_tz
+    try:
+        from core import tz as _tz
+        now = _tz.effective(refresh=True)
+        if not now or now == _active_tz or not _scheduler or not _scheduler.running:
+            return
+        before, _active_tz = _active_tz, now
+        from apscheduler.util import astimezone
+        _scheduler.timezone = astimezone(now)
+        _register_all(_scheduler)
+        logger.info("Time zone changed from %s to %s: scheduled jobs moved to the new zone", before, now)
+    except Exception as exc:
+        logger.warning("Time zone check failed (jobs keep their current zone): %s", exc)
 
 
 def shutdown_scheduler() -> None:
@@ -155,6 +199,15 @@ def _load_scheduled_workflows() -> None:
         logger.error("Failed to load scheduled workflows: %s", e)
 
 
+def _resolve_zone(name) -> str:
+    """A workflow's own zone is kept; none, 'auto' or 'local' follows this computer (or SCHEDULER_TIMEZONE)."""
+    try:
+        from core import tz as _tz
+        return _tz.resolve(name)
+    except Exception:
+        return _get_tz()
+
+
 def _build_trigger(spec: dict):
     """Build APScheduler trigger from spec dict."""
     t = spec.get("type", "")
@@ -163,7 +216,7 @@ def _build_trigger(spec: dict):
             day_of_week=spec.get("day_of_week", "*"),
             hour=spec.get("hour", 0),
             minute=spec.get("minute", 0),
-            timezone=spec.get("timezone") or _get_tz(),
+            timezone=_resolve_zone(spec.get("timezone")),
         )
     if t == "interval":
         return IntervalTrigger(

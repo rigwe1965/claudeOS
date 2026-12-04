@@ -6,6 +6,7 @@ import logging
 from flask import Blueprint, jsonify, request
 
 from core.config import get_settings
+from core.tz import describe as tz_describe
 from core.database import get_db
 from core.utils import utcnow_str
 from core.auth import require_auth, effective_namespace
@@ -92,6 +93,7 @@ def status():
         base.update({
             "platform": platform.system(),
             "python": platform.python_version(),
+            "timezone": tz_describe(),
             "services": {
                 "api": {"status": "ok", "port": settings.FLASK_PORT},
                 "database": {"status": "ok" if db_ok else "error", "path": db_path, "size_kb": db_size_kb},

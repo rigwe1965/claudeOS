@@ -60,7 +60,7 @@ class Settings(BaseSettings):
     CONVERSATION_RETENTION_DAYS: int = 90
 
     # Scheduler
-    SCHEDULER_TIMEZONE: str = "Europe/Berlin"  # Set in .env to override (e.g. UTC, Africa/Lagos, America/New_York)
+    SCHEDULER_TIMEZONE: str = "auto"  # "auto" = this computer's time zone, re-checked while running; or a fixed IANA name (Europe/Berlin, America/New_York, UTC)
 
     # Memory bridge
     CLAUDE_MEMORY_PATH: str = ""  # Set in .env to enable /memory/import

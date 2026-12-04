@@ -1,14 +1,13 @@
 id: wf-client-report-001
 name: client-report
 display_name: "Client Weekly Report"
-description: "Friday 17:00 WAT — generates weekly status report for active client namespace"
+description: "Friday 17:00 — generates weekly status report for active client namespace"
 trigger_type: schedule
 trigger_spec:
   type: cron
   day_of_week: "fri"
   hour: 17
   minute: 0
-  timezone: "Africa/Lagos"
 namespace: global
 enabled: true
 steps:

@@ -249,8 +249,8 @@ STREAMLIT_PORT=8501
 # Security
 ALLOWED_ORIGINS=http://localhost:8501
 
-# Scheduler timezone (default: Europe/Berlin)
-SCHEDULER_TIMEZONE=Europe/Berlin
+# Scheduler timezone: auto = this computer's own zone (default); or a fixed IANA name such as Europe/Berlin
+SCHEDULER_TIMEZONE=auto
 
 # Saved chats: delete conversations not used for this many days (default 90, 0 = keep until cleared)
 # CONVERSATION_RETENTION_DAYS=90

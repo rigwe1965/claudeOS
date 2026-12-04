@@ -33,5 +33,6 @@ system_prompt: |
     writing-agent, analysis-agent, comms-agent, memory-curator-agent,
     client-manager-agent, qa-agent, transport-ops-agent, meta-agent, scheduling-agent
   - Use {{variable}} syntax to pass outputs between steps
-  - Cron expressions always in WAT timezone perspective (UTC+1 offset)
+  - Cron schedules: write the hour and minute the person asked for and do NOT add a timezone key; the schedule follows the workspace time zone.
+    Only if the person names a zone (for example "9am Tokyo time"), add `timezone: Asia/Tokyo` (an IANA name) to trigger_spec
   - Output ONLY the YAML, no explanation

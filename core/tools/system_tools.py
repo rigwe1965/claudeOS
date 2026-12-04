@@ -509,7 +509,8 @@ def _create_reminder(namespace: str, action: str, when: str = "", in_minutes: in
         return "Not saved: give exactly one of `when` or `in_minutes`."
 
     settings = get_settings()
-    zone_name = (tz or settings.SCHEDULER_TIMEZONE or "UTC").strip()
+    from core import tz as _tzmod
+    zone_name = _tzmod.effective() if (not tz or _tzmod.is_auto(tz)) else str(tz).strip()      # no zone named: this computer's own (or SCHEDULER_TIMEZONE)
     try:
         zone = ZoneInfo(zone_name)
     except Exception:

@@ -101,7 +101,7 @@ Start: `.\scripts\start.ps1` (Flask + Streamlit, uses `.venv`), `.\scripts\start
 - Verify visually (tests can't see CSS): headless puppeteer-core + Edge, log in, navigate with Ctrl+K (a URL reload drops the session).
 
 ## Stack & runtime
-- Flask, Streamlit **1.56.0** + **pyarrow<22** in `.venv` (pyarrow ≥22 needs NumPy 2; chromadb 0.5.5 needs NumPy 1.x — keep both pins; code uses 1.5x APIs like `width='stretch'`). PyJWT ≥2.10.1, bcrypt 4.2.0, anthropic ≥0.40, plotly, APScheduler (timezone `SCHEDULER_TIMEZONE`, default Europe/Berlin), pytest. Optional: openai-whisper, mcp + uvicorn.
+- Flask, Streamlit **1.56.0** + **pyarrow<22** in `.venv` (pyarrow ≥22 needs NumPy 2; chromadb 0.5.5 needs NumPy 1.x — keep both pins; code uses 1.5x APIs like `width='stretch'`). PyJWT ≥2.10.1, bcrypt 4.2.0, anthropic ≥0.40, plotly, APScheduler (time zone from `core/tz.py`: `SCHEDULER_TIMEZONE=auto` follows the computer and re-checks every 15 min, or a fixed IANA name), pytest. Optional: openai-whisper, mcp + uvicorn.
 - Known issue: under PowerShell 5.1 Streamlit's stderr deprecation warning can make `start.ps1` exit 1 and kill Streamlit. If the dashboard is down, run `.venv\Scripts\python.exe -m streamlit run dashboard\app.py --server.port 8501 --server.headless true`.
 - Tests: `pytest` with shared `conftest.py` fixtures (`fresh_db`, `app`, `client`, `admin_token`; scheduler mocked).
 - Supabase sync is push-only (15-min auto) for users, tickets, workflows and memory tables; sensitive columns excluded via `_EXCLUDE_COLS` in `sync/engine.py`. Sync log delete: `DELETE /sync/log/<id>` or `DELETE /sync/log` with `{"ids":[...]}` (max 200).

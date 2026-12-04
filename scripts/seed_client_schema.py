@@ -27,7 +27,7 @@ CLIENT_SCHEMA = [
     ("client.brand_colors",  "preference", "Primary hex color(s)",                         ""),
     ("client.tone",          "preference", "Communication tone (formal/casual/technical)", ""),
     ("client.language",      "preference", "Preferred language",                           "English"),
-    ("client.timezone",      "preference", "e.g. Africa/Lagos",                            ""),
+    ("client.timezone",      "preference", "e.g. Europe/Berlin",                            ""),
     ("client.avoid",         "preference", "Topics/styles agents should avoid",            ""),
     ("client.sla_tier",      "fact",       "Default ticket priority P1/P2/P3/P4",          "P3"),
 ]

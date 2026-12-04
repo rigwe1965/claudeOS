@@ -8,7 +8,6 @@ trigger_spec:
   day_of_week: "sun"
   hour: 0
   minute: 0
-  timezone: "Africa/Lagos"
 namespace: global
 enabled: true
 steps:
