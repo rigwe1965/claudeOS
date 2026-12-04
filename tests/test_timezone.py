@@ -109,6 +109,7 @@ def test_a_schedule_that_names_a_zone_keeps_it_and_auto_follows(where):
 def running(fresh_db, where):
     from workflows import scheduler
     from workflows.registry import seed_from_directory
+    scheduler.shutdown_scheduler()                         # an earlier test may have left one running
     seed_from_directory()
     sched = scheduler.init_scheduler()
     yield scheduler, sched
