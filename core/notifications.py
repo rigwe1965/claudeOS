@@ -195,11 +195,13 @@ def notify_approval_waiting(
     request_id: str,
     waiting: int,
     expires_at: str,
+    link: str = "",
 ) -> None:
     """Tell a person that an agent's action is waiting on the Approvals page.
 
-    Deliberately carries NO input, no link and no approve button: the action's input can hold client data, and an
-    approval must be given inside FacykeOS, where the exact input is shown."""
+    Carries NO input and no approve button: the action's input can hold client data. `link` is only set when
+    APPROVAL_EMAIL_LINKS is on (core/approval_links.py); it opens a page that shows the exact input, and nothing is
+    decided until a button on that page is pressed."""
     subject_agent = " ".join(str(agent_name or "an agent").split())[:60]
     subject_ns = " ".join(str(namespace).split())[:60]
     agent_name, tool_name, namespace, request_id, expires_at = (
@@ -217,6 +219,12 @@ def notify_approval_waiting(
         f"<p style='margin-top:14px;'>Sign in to FacykeOS and open <strong>Approvals</strong> to see exactly what would "
         f"run, then approve or deny it. Unanswered requests expire.</p>"
     )
+    if link:
+        body += (f"<p style='margin-top:14px;'><a href=\"{_html.escape(link, quote=True)}\" style='background:#407E3C;color:#fff;"
+                 f"padding:9px 16px;border-radius:6px;text-decoration:none;font-weight:600;'>Review and decide</a></p>"
+                 f"<p style='color:#6b7280;font-size:0.8rem;'>The link opens a page showing exactly what would run. "
+                 f"Nothing happens until you press Approve or Deny there. Anyone who has this email can use the link, "
+                 f"so do not forward it.</p>")
     send_async(
         to=to,
         subject=f"[FacykeOS] Approval waiting: {subject_agent} ({subject_ns})",
