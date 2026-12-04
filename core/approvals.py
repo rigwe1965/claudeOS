@@ -210,6 +210,10 @@ def decide(approval_id: str, approve: bool, username: str, user_id: str | None =
         from cortex import proposals
         ok, text = proposals.run_action(existing["tool"], existing["tool_input"], existing["namespace"])
         return _finish(approval_id, "executed" if ok else "failed", text, username, user_id, ip, existing)
+    if existing["server"] == "@reports":     # a client report (core/client_reports.py): it emails the exact text that was shown, once
+        from core import client_reports
+        ok, text = client_reports.run_action(existing["tool"], existing["tool_input"], existing["namespace"])
+        return _finish(approval_id, "executed" if ok else "failed", text, username, user_id, ip, existing)
     from core.tools import connectors
     ok, text = connectors.run_approved(existing["tool_name"], existing["tool_input"], existing["namespace"])
     return _finish(approval_id, "executed" if ok else "failed", text, username, user_id, ip, existing)
