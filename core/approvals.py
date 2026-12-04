@@ -88,8 +88,15 @@ def _notify(namespace: str, agent_name: str, tool_name: str, approval_id: str, w
             if now - _last_notified.get(namespace, -NOTIFY_COOLDOWN_S) < NOTIFY_COOLDOWN_S:
                 return
             _last_notified[namespace] = now
+        from core import approval_links
         from core.notifications import notify_approval_waiting
-        notify_approval_waiting(to, namespace, agent_name, tool_name, approval_id, waiting, expires_at)
+        link = ""
+        if approval_links.enabled():
+            row = get(approval_id)
+            if row:
+                exp = datetime.strptime(expires_at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+                link = approval_links.make_link(approval_id, row["input_hash"], int(exp))
+        notify_approval_waiting(to, namespace, agent_name, tool_name, approval_id, waiting, expires_at, link)
     except Exception as exc:
         logger.warning("Approval notice failed: %s", exc)
 
