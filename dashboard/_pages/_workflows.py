@@ -118,6 +118,28 @@ def _render_workflow_list(api_get, api_post):
                     else:
                         st.error("Dispatch failed")
 
+                if st.button("Dry run (checks only, no cost)", key=f"dry_{wf['name']}", width='stretch'):
+                    dctx = {"namespace": ns}
+                    if ctx_extra.strip():
+                        for pair in ctx_extra.split(","):
+                            if "=" in pair:
+                                k, v = pair.split("=", 1)
+                                dctx[k.strip()] = v.strip()
+                    dr = api_post(f"/workflows/{wf['name']}/dry-run", {"namespace": ns, "context": dctx})
+                    if not dr:
+                        st.error("Dry run failed")
+                    else:
+                        (st.success if dr.get("ok") else st.error)(
+                            "Would run cleanly" if dr.get("ok") else "Would NOT run cleanly")
+                        for pr in dr.get("problems", []):
+                            st.text(f"{pr['level'].upper()}: {pr['message']}")
+                        for stp in dr.get("steps", []):
+                            st.text(f"{stp['step_id']} -> {stp['agent']} ({stp.get('model') or '?'}), up to ${stp['max_cost_usd']}")
+                            for it in stp["issues"]:
+                                st.text(f"   {it['level'].upper()}: {it['message']}")
+                            st.code(stp["prompt_preview"], language=None)
+                        st.caption(dr["estimate"]["note"] + f" Worst case ${dr['estimate']['max_cost_usd']}.")
+
                 toggle_label = "Disable" if enabled else "Enable"
                 if st.button(toggle_label, key=f"toggle_{wf['name']}", width='stretch'):
                     api_post(
