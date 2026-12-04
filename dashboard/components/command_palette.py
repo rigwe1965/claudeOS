@@ -24,6 +24,7 @@ PAGE_HINTS = {
     "Observability": "Quality, latency, tokens, memory health",
     "Skills":        "Installed skills: scan, fingerprint, approve",
     "Approvals":     "Actions agents want to take: approve or deny",
+    "Insights":      "What Cortex noticed and what to do next",
     "Settings":      "Sync, integrations, configuration",
     "Admin":         "Users, API keys, audit log, branding",
 }

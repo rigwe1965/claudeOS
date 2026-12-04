@@ -54,6 +54,7 @@ def init_scheduler() -> BackgroundScheduler:
         _register_backup_job(_scheduler)
         _register_cleanup_job(_scheduler)
         _register_cortex_job(_scheduler)
+        _register_cortex_digest_job(_scheduler)
         return _scheduler
 
 
@@ -280,6 +281,34 @@ def _run_cortex_job() -> None:
             logger.info("Cortex: %d signals, %d new insights, %d resolved", result["signals"], result["created"], result["resolved"])
     except Exception as e:
         logger.error("Cortex job error: %s", e)
+
+
+def _register_cortex_digest_job(sched: BackgroundScheduler) -> None:
+    """Daily digest email (cortex/digest.py). Registered ONLY when CORTEX_ENABLED and CORTEX_DIGEST are both true."""
+    try:
+        from cortex import digest
+        if not digest.enabled():
+            return
+        sched.add_job(
+            _run_cortex_digest_job,
+            trigger=CronTrigger(hour=digest.hour(), minute=0, timezone=_get_tz()),
+            id="claudeos_cortex_digest",
+            name="Cortex (daily digest)",
+            replace_existing=True,
+        )
+        logger.info("Cortex digest job registered (daily at %02d:00 %s)", digest.hour(), _get_tz())
+    except Exception as e:
+        logger.error("Cortex digest job not registered: %s", e)
+
+
+def _run_cortex_digest_job() -> None:
+    try:
+        from cortex import digest
+        result = digest.run_digest()
+        if result.get("sent"):
+            logger.info("Cortex digest sent: %d insights", result["insights"])
+    except Exception as e:
+        logger.error("Cortex digest job error: %s", e)
 
 
 def _register_conversation_purge_job(sched: BackgroundScheduler) -> None:
