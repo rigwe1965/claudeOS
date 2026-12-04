@@ -206,6 +206,10 @@ def decide(approval_id: str, approve: bool, username: str, user_id: str | None =
 
     if input_hash(existing["tool_input"]) != existing["input_hash"]:     # the stored input was changed after it was shown
         return _finish(approval_id, "failed", "Refused: the stored input no longer matches its hash.", username, user_id, ip, existing)
+    if existing["server"] == "@cortex":      # a Cortex proposal (cortex/proposals.py): a closed list of narrow, reversible actions
+        from cortex import proposals
+        ok, text = proposals.run_action(existing["tool"], existing["tool_input"], existing["namespace"])
+        return _finish(approval_id, "executed" if ok else "failed", text, username, user_id, ip, existing)
     from core.tools import connectors
     ok, text = connectors.run_approved(existing["tool_name"], existing["tool_input"], existing["namespace"])
     return _finish(approval_id, "executed" if ok else "failed", text, username, user_id, ip, existing)

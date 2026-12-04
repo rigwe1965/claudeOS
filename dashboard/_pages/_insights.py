@@ -21,6 +21,8 @@ def _one(api_post, i: dict, can_decide: bool) -> None:
         st.text("Why it matters: " + i["why"])
     if i["next_step"]:
         st.text("Suggested next step: " + i["next_step"])
+    if i.get("proposal_id"):
+        st.text("A proposed fix is on the Approvals page. Nothing runs until a person approves it there.")
     st.caption(f"First noticed {i['created_at']}  ·  status: {i['status']}"
                + ("  ·  explained by the model" if i["source"] == "llm" else ""))
     if not can_decide or i["status"] not in ("new", "acknowledged"):

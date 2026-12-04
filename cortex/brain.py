@@ -2,8 +2,8 @@
 
 Guarantees (each has a test in tests/test_cortex.py):
   * Off unless CORTEX_ENABLED=true. A dry run (no writes, no model) is always allowed, so you can see what it WOULD say.
-  * No actions. The only things written are rows in cortex_insights and cortex_cycles. Nothing here calls a connector, sends
-    mail, edits a ticket or runs an agent.
+  * No actions. The only things written are rows in cortex_insights and cortex_cycles, plus (Phase 4, CORTEX_PROPOSE=true) a proposal
+    in the approval queue that a person must approve. Nothing here calls a connector, sends mail, edits a ticket or runs an agent.
   * No repeats: a problem that is already open is not recorded again; one a person dismissed stays quiet for CORTEX_RESURFACE_H hours.
   * Bounded: at most CORTEX_MAX_NEW_PER_CYCLE new insights per cycle, so a bad day cannot bury a person.
   * Rules first, model second: every insight is useful without a model. With CORTEX_LLM=true one cheap call per client adds a
@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from core.auth import audit_log
 from core.database import get_db
 from core.utils import new_id
-from cortex import profiles, senses
+from cortex import profiles, proposals, senses
 
 logger = logging.getLogger("claudeos.cortex")
 
@@ -184,6 +184,7 @@ def run_cycle(dry_run: bool = False) -> dict:
             explained.update({(ns, fp): v for fp, v in got.items()})
 
     resolved = 0
+    created: list[tuple[dict, str]] = []
     with get_db() as conn:
         for s in fresh:
             fp = fingerprint(s)
@@ -192,9 +193,11 @@ def run_cycle(dry_run: bool = False) -> dict:
                    "why": why, "next_step": step or NEXT_STEP.get(s["kind"], ""), "source": "llm" if why else "rules"}
             summary["insights"].append(row)
             if not dry_run:
+                iid = new_id()
+                created.append((s, iid))
                 conn.execute(
                     "INSERT INTO cortex_insights(id, namespace, kind, fingerprint, severity, title, detail, why, next_step, source) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                    (new_id(), s["namespace"], s["kind"], fp, s["severity"], s["title"], s["detail"], why, row["next_step"], row["source"]))
+                    (iid, s["namespace"], s["kind"], fp, s["severity"], s["title"], s["detail"], why, row["next_step"], row["source"]))
         if not dry_run and complete:
             now = _stamp(_now())
             for r in conn.execute("SELECT id, namespace, fingerprint FROM cortex_insights WHERE status IN ('new','acknowledged')").fetchall():
@@ -206,9 +209,38 @@ def run_cycle(dry_run: bool = False) -> dict:
             conn.execute("INSERT INTO cortex_cycles(id, signals, created, resolved, llm_calls, tokens_in, tokens_out, note) VALUES (?,?,?,?,?,?,?,?)",
                          (new_id(), len(signals), len(fresh), resolved, calls, t_in, t_out, note))
     summary.update(created=0 if dry_run else len(fresh), resolved=resolved, llm_calls=calls, tokens_in=t_in, tokens_out=t_out)
+    summary["proposed"] = 0 if dry_run else _propose(created)
+    if dry_run:
+        summary["would_propose"] = _would_propose(fresh)
     if not dry_run:
         audit_log("cortex_cycle", detail={"signals": len(signals), "created": len(fresh), "resolved": resolved, "llm_calls": calls})
     return summary
+
+
+def _would_propose(fresh: list[dict]) -> list[dict]:
+    """A dry run lists what WOULD be proposed. Read-only, whether or not proposals are switched on."""
+    plans = (proposals.plan(s) for s in fresh)
+    return [{"namespace": p["namespace"], "action": p["tool"], "workflow": p["tool_input"]["workflow"]} for p in plans if p][:proposals.max_per_cycle()]
+
+
+def _propose(created: list[tuple[dict, str]]) -> int:
+    """Phase 4. Queue proposals for a person to approve (CORTEX_PROPOSE=true), at most CORTEX_MAX_PROPOSALS_PER_CYCLE, and link each
+    insight to its proposal. A failure here never affects the insights already saved."""
+    if not proposals.enabled():
+        return 0
+    made = 0
+    for s, iid in created:
+        if made >= proposals.max_per_cycle():
+            break
+        try:
+            aid = proposals.propose(s, iid)
+            if aid:
+                with get_db() as conn:
+                    conn.execute("UPDATE cortex_insights SET proposal_id=? WHERE id=?", (aid, iid))
+                made += 1
+        except Exception as exc:
+            logger.warning("Cortex proposal failed for %s (the insight is kept): %s", s["key"], exc)
+    return made
 
 
 def decide(insight_id: str, new_status: str, username: str) -> dict | None:
@@ -245,5 +277,5 @@ def status() -> dict:
         last = conn.execute("SELECT * FROM cortex_cycles ORDER BY started_at DESC LIMIT 1").fetchone()
         calls = llm_calls_today(conn)
     from cortex import digest
-    return {"enabled": enabled(), "llm": llm_enabled(), "digest": digest.enabled(), "interval_min": interval_minutes(), "max_new_per_cycle": max_new(),
+    return {"enabled": enabled(), "llm": llm_enabled(), "digest": digest.enabled(), "propose": proposals.enabled(), "interval_min": interval_minutes(), "max_new_per_cycle": max_new(),
             "llm_calls_today": calls, "llm_calls_limit": max_llm_calls_per_day(), "insights": counts, "last_cycle": dict(last) if last else None}
