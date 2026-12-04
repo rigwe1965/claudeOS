@@ -231,6 +231,8 @@ def test_cortex_never_touches_connectors_mail_approvals_or_agent_runs():
         text = path.read_text(encoding="utf-8")
         for forbidden in ("connectors", "notifications", "approvals.decide", "approvals.request", "run_approved", "execute(", "dispatcher",
                           "trigger_now", "smtplib"):
+            if path.name == "digest.py" and forbidden == "notifications":
+                continue        # the daily digest (phase 2) is the one place allowed to use the existing mailer; see test_cortex_phase2.py
             code = [ln for ln in text.splitlines() if forbidden in ln and not ln.lstrip().startswith(("#", '"', "*", "-"))]
             assert not [ln for ln in code if "conn.execute" not in ln and "def " not in ln], f"{path.name}: {forbidden}"
 

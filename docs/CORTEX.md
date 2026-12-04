@@ -3,8 +3,9 @@
 Cortex is the first layer of a proactive FacykeOS. Today an agent waits for a question. Cortex looks around on its own, decides what
 deserves attention, and tells a person in one or two sentences, with a suggested next step.
 
-**Phase 1 only recommends. It cannot act.** It has no code path that runs an agent, calls a connector, sends mail or edits a ticket.
-A test enforces this. It is **off by default**: with `CORTEX_ENABLED` unset, nothing is scheduled, nothing is written, and
+**Cortex only recommends. It cannot act.** It has no code path that runs an agent, calls a connector or edits a ticket. The only
+thing it ever sends is the optional daily digest email (Phase 2), which carries counts and fixed labels, never client text.
+Tests enforce this. It is **off by default**: with `CORTEX_ENABLED` unset, nothing is scheduled, nothing is written, and
 FacykeOS behaves exactly as before.
 
 ## What it watches
@@ -38,21 +39,36 @@ API (admin and operator only; clients, viewers and staff get 403):
 - `GET /api/v1/cortex/status`: on/off, model budget used today, counts, last look
 - `GET /api/v1/cortex/insights?status=new&namespace=acme`
 - `POST /api/v1/cortex/insights/<id>/acknowledge` or `/dismiss`
+- `POST /api/v1/cortex/digest`: admin only. `{"dry_run": true}` is the default and shows the email text without sending. `{"dry_run": false}` needs `CORTEX_DIGEST=true`.
 - `POST /api/v1/cortex/run`: body `{"dry_run": true}` is the default. It shows what Cortex **would** say and writes nothing,
   even when Cortex is off. `{"dry_run": false}` needs `CORTEX_ENABLED=true`.
 
+## The Insights page and the daily digest (Phase 2)
+
+- **Insights page** (admin and operator; hidden from everyone else): the open insights worst-first with the suggested next step, buttons
+  "Seen, I am on it" and "Not a problem", the history, and for admins a dry-run preview. It works while Cortex is off (it shows a
+  notice and anything noticed earlier). It only changes the insight itself. All text on it comes from the database or a model and is
+  shown as plain text, never as Markdown or HTML.
+- **Daily digest email**: off unless `CORTEX_ENABLED=true` **and** `CORTEX_DIGEST=true`. One email a day at `CORTEX_DIGEST_HOUR` (default 8,
+  server time zone) to `CORTEX_DIGEST_EMAIL`, else `NOTIFY_EMAIL`, through the SMTP settings you already use. It lists counts per client
+  ("acme: 2 tickets past their deadline") and says to open Insights. It never contains ticket titles, details, model text or any other
+  free text, so no client data leaves FacykeOS by mail. It only includes `new` insights at `CORTEX_DIGEST_MIN_SEVERITY` (default `high`) or
+  above that were not mentioned before. An insight counts as mentioned only after the mail server accepted the email: no SMTP or a failed
+  send changes nothing and the next digest still carries it. Nothing is sent when there is nothing to say.
+- Migration 031 adds one column (`digested_at`) to `cortex_insights`. Nothing else is altered.
+
 ## Switching on safely
 
-1. Merge and deploy. Nothing changes (flag off). Migration 030 only adds two tables.
+1. Merge and deploy. Nothing changes (flag off). Migration 030 only adds two tables and 031 one column.
 2. Run a dry run on the real data and read what it would say: `POST /api/v1/cortex/run` with `{}`.
 3. Set `CORTEX_ENABLED=true` in `.env`, restart. Watch `status` and the insights for a few days. Leave `CORTEX_LLM` off at first.
+3b. Open the Insights page. To try the digest: `POST /api/v1/cortex/digest` with `{}` shows the text; then set `CORTEX_DIGEST=true`, restart.
 4. Turn `CORTEX_LLM=true` on once the rule-based insights are useful. Cost is at most `CORTEX_MAX_LLM_CALLS_PER_DAY` Haiku-class calls a day.
-5. **Switch off:** remove `CORTEX_ENABLED` and restart. Old insights stay readable; nothing else is affected.
+5. **Switch off:** remove `CORTEX_ENABLED` (or only `CORTEX_DIGEST` to stop the email) and restart. Old insights stay readable; nothing else is affected.
    To remove it completely, drop the two tables.
 
 ## What comes next (not built; each needs its own approval)
 
-- Phase 2: a page in the dashboard, and an email or chat digest of high-severity insights.
 - Phase 3: a goal and preference memory per client, so ranking learns what each person acts on and what they dismiss.
 - Phase 4: Cortex may *propose* an action (draft a reply, restart a workflow). A proposal goes through the existing approval gate
   (`core/approvals.py`), so a person still approves, the exact input is hashed, and it runs once.

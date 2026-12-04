@@ -239,5 +239,6 @@ def status() -> dict:
         counts = {r["status"]: r["n"] for r in conn.execute("SELECT status, COUNT(*) AS n FROM cortex_insights GROUP BY status").fetchall()}
         last = conn.execute("SELECT * FROM cortex_cycles ORDER BY started_at DESC LIMIT 1").fetchone()
         calls = llm_calls_today(conn)
-    return {"enabled": enabled(), "llm": llm_enabled(), "interval_min": interval_minutes(), "max_new_per_cycle": max_new(),
+    from cortex import digest
+    return {"enabled": enabled(), "llm": llm_enabled(), "digest": digest.enabled(), "interval_min": interval_minutes(), "max_new_per_cycle": max_new(),
             "llm_calls_today": calls, "llm_calls_limit": max_llm_calls_per_day(), "insights": counts, "last_cycle": dict(last) if last else None}

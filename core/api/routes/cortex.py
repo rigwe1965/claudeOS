@@ -5,6 +5,7 @@
   POST /api/v1/cortex/insights/<id>/acknowledge admin, operator  "seen, I am on it"
   POST /api/v1/cortex/insights/<id>/dismiss     admin, operator  "not a problem"; stays quiet for CORTEX_RESURFACE_H hours
   POST /api/v1/cortex/run                       admin            body {"dry_run": true (default)}; false needs CORTEX_ENABLED=true
+  POST /api/v1/cortex/digest                    admin            body {"dry_run": true (default)}; shows the email text; false needs CORTEX_DIGEST=true
 
 Clients, viewers and staff see nothing here. See cortex/brain.py for the guarantees.
 """
@@ -14,7 +15,7 @@ from flask import Blueprint, g, jsonify, request
 
 from core.api.limiter import limiter
 from core.auth import require_auth, require_role, require_write
-from cortex import brain
+from cortex import brain, digest
 
 cortex_bp = Blueprint("cortex", __name__, url_prefix="/api/v1")
 
@@ -80,3 +81,14 @@ def run_now():
     dry_run = body.get("dry_run", True) is not False        # anything but an explicit false is a dry run
     result = brain.run_cycle(dry_run=dry_run)
     return (jsonify(result), 200) if result.get("ran") else (jsonify(result), 409)
+
+
+@cortex_bp.post("/cortex/digest")
+@require_auth
+@require_role("admin")
+@require_write
+@limiter.limit("6 per minute")
+def run_digest():
+    body = request.get_json(silent=True) or {}
+    dry_run = body.get("dry_run", True) is not False        # anything but an explicit false is a dry run
+    return jsonify(digest.run_digest(dry_run=dry_run))
