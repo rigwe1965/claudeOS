@@ -7,6 +7,7 @@ All notable changes to ClaudeOS / FacykeOS. Follows [Keep a Changelog](https://k
 ## [Unreleased]
 
 ### Added
+- Cortex phase 1 (OFF by default, `CORTEX_ENABLED`): a proactive layer that watches tickets, workflows, agent runs and approvals and writes short insights for a person, ranked, de-duplicated, self-resolving when the cause goes away. It only recommends: it has no code path that runs an agent, sends mail or changes a record. Optional one cheap model call per client per look (`CORTEX_LLM`, daily cap). New tables `cortex_insights`, `cortex_cycles` (migration 030, nothing existing altered), `/api/v1/cortex/*` for admin and operator. See `docs/CORTEX.md`.
 - `create_reminder` tool: saves a one-time reminder in the current workspace (exact time, optional IANA time zone or `in_minutes`), refuses past times, over-long text and unknown zones. The Scheduling agent uses it, so its reminders are real and the reminder email job fires them.
 - Document upload for agents: Excel (.xlsx), CSV/TSV, PDF and JSON, besides .md/.txt (`core/file_ingest.py`, 15 tests). 10 MB limit, zip-bomb check, 2,000 rows per sheet, 60 PDF pages, about 60,000 characters; text only (formulas read as saved values, no macros). A cut file carries a note so the agent says its totals are partial. Files are labelled as data, not instructions. New requirements: `openpyxl`, `pypdf`.
 - `scripts/check_search.py` shows which web-search backend is in use and whether it answers.
