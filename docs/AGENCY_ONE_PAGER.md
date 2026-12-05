@@ -26,7 +26,7 @@ You deliver AI for more than one client. You need to keep one client's data and 
 ## Honest limits today
 - Uses **Claude models only**. Other providers are on the list; tell us if you need one.
 - Few built-in integrations. Connections to email, calendars, CRMs and chat tools are planned through MCP.
-- A monthly per-client **proof-of-value report** is planned, not built. Design partners decide what it contains.
+- **Client reports** exist (off by default): a weekly or monthly plain summary of the work done for each client, which a person approves before it is emailed. It lists work done (tasks, deliverables, routines), not money saved or hours won back: a true proof-of-value measure is not built, and design partners decide what it should show.
 - The dashboard is built with Streamlit: functional, not yet a polished white-label portal.
 - No customers or case studies yet. That is why we are looking for design partners.
 
